@@ -29,7 +29,7 @@
 
 ## Download
 
-**[⬇ Download the installer](https://github.com/cafenombre/aion2-dps-meter/releases/latest/download/AION2DpsMeter-Setup.exe)** · [portable zip](https://github.com/cafenombre/aion2-dps-meter/releases/latest/download/AION2DpsMeter-win-x64.zip) · [all files of the latest release](https://github.com/cafenombre/aion2-dps-meter/releases/latest)
+**[⬇ Download the zip](https://github.com/cafenombre/aion2-dps-meter/releases/latest/download/AION2DpsMeter-win-x64.zip)** (unzip anywhere, run `AION2DpsMeter.exe`; this fork has no installer yet) · [all files of the latest release](https://github.com/cafenombre/aion2-dps-meter/releases/latest)
 
 These links always give the newest version:
 
