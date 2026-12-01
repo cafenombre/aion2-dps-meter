@@ -52,6 +52,7 @@ public partial class SettingsWindow : Window
         ControlAlert.IsChecked = s.ControlAlert;
         CraftOverlay.IsChecked = s.CraftOverlay;
         GatherOverlay.IsChecked = s.GatherOverlay;
+        CompanionSite.Text = s.CompanionSiteUrl;
         CubePanel.Visibility = s.CubeUnlocked ? Visibility.Visible : Visibility.Collapsed;
         AutoShow.IsChecked = s.AutoShow;
         AutoHideSeconds.Text = s.AutoHideSeconds.ToString();
@@ -116,6 +117,8 @@ public partial class SettingsWindow : Window
         s.ControlAlert = ControlAlert.IsChecked == true;
         s.CraftOverlay = CraftOverlay.IsChecked == true;
         s.GatherOverlay = GatherOverlay.IsChecked == true;
+        s.CompanionSiteUrl = CompanionSite.Text.Trim();
+        _meter.Values.SetUrl(s.CompanionSiteUrl);
         s.AutoShow = AutoShow.IsChecked == true;
         if (int.TryParse(AutoHideSeconds.Text, out var autoHide)) s.AutoHideSeconds = Math.Clamp(autoHide, 0, 3600);
         s.ShowOnStart = ShowOnStart.IsChecked == true;

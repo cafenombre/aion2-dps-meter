@@ -41,6 +41,13 @@ public static class ControlCatalog
         },
     };
 
+    /// <summary>
+    /// A crowd control, as opposed to the buffs, heals and class debuffs players put on each other all the time: a
+    /// kind listed above, or a code of the game's shared status range (1000xxxxx, where stun, root, slow … live) that
+    /// is not named yet — kept, as <see cref="ControlKind.Debuff"/>, so that it can be named.
+    /// </summary>
+    public static bool IsControl(int effectCode) => KindOf(effectCode) != ControlKind.Debuff || effectCode / 100_000 == 1000;
+
     /// <summary>Effects that take the character out of the player's hands, as opposed to a debuff or a slow.</summary>
     public static bool IsHard(ControlKind kind) =>
         kind is ControlKind.Stun or ControlKind.Knockdown or ControlKind.Root or ControlKind.Silence or ControlKind.Blind;
@@ -154,6 +161,8 @@ public sealed class ControlTracker
                 // class skill (codes 11…18 million) when it was in view before the meter started.
                 if (received && a.SkillCode is >= 11_000_000 and < 19_000_000) entities.MarkPlayerLike(other);
                 if (!entities.IsPlayerLike(other)) break;
+                // A party's buffs and heals are effects from players too: only crowd control counts.
+                if (!ControlCatalog.IsControl(a.EffectCode)) break;
                 var open = new Open
                 {
                     StartMs = a.TimeMs, Received = received, OtherId = other, SkillCode = a.SkillCode,
@@ -205,8 +214,8 @@ public sealed class ControlTracker
         var self = entities.Self;
         var entries = _entries.Select(o => ToEntry(o, entities)).ToList();
         var first = entries[0].StartMs;
-        // A lone debuff from a passer-by is not a fight worth a file.
-        if (entries.Any(x => x.Kind != ControlKind.Debuff) || entries.Count >= 5)
+        // A lone unnamed status from a passer-by is not a fight worth a file.
+        if (entries.Any(x => x.Kind != ControlKind.Debuff) || entries.Count >= 3)
         {
             _finished.Add(new PvpSession(
                 DateTimeOffset.FromUnixTimeMilliseconds(first),

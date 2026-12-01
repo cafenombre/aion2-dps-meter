@@ -105,6 +105,11 @@
                             <CheckBox x:Name="GatherOverlay" Style="{StaticResource DarkCheck}" Margin="0,6,0,0"
                                       Content="{Binding GatherOverlay, Source={x:Static s:UiText.Current}}" />
                             <TextBlock Style="{StaticResource Hint}" Text="{Binding GatherOverlayHint, Source={x:Static s:UiText.Current}}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <TextBlock Text="{Binding CompanionSite, Source={x:Static s:UiText.Current}}" Style="{StaticResource Label}" />
+                                <TextBox x:Name="CompanionSite" MinWidth="280" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Hint}" Text="{Binding CompanionSiteHint, Source={x:Static s:UiText.Current}}" />
                             <CheckBox x:Name="ControlAlert" Style="{StaticResource DarkCheck}" Margin="0,6,0,0"
                                       Content="{Binding ControlAlert, Source={x:Static s:UiText.Current}}" />
                             <TextBlock Style="{StaticResource Hint}" Text="{Binding ControlAlertHint, Source={x:Static s:UiText.Current}}" />

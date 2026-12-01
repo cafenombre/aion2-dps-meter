@@ -82,8 +82,7 @@ driver — see [Installation](#installation).
 Both cards can be dragged anywhere and turned off in the settings. A session ends five minutes after the last craft or
 gather.
 
-**Companion site (optional).** Set `"CompanionSiteUrl": "https://your.site"` in
-`%APPDATA%\AionMeter\settings.json`. The site must answer
+**Companion site (optional).** Enter its address in *Settings → Price site*. The site must answer
 `GET /craft/valeurs?recettes=<recipe ids>&objets=<item ids>` with
 `{ "fee": 0.12, "recipes": { "<id>": { "name", "category", "mastery", "cost", "margin", "pNormal", "pCombo", "normal": { "id", "name", "qty", "price" }, "combo": … } }, "items": { "<id>": { "name", "grade", "price" } } }`
 and may accept `POST /craft/xp` with `{ "recipe", "level", "xp" }`. Without an address nothing is asked and nothing

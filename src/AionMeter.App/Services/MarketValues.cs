@@ -51,7 +51,23 @@ public sealed class MarketValues : IDisposable
     }
 
     /// <summary>The companion site, or null when none is set up.</summary>
-    public string? BaseUrl { get; }
+    public string? BaseUrl { get; private set; }
+
+    /// <summary>A new address from the settings: what was known came from the old one and is forgotten.</summary>
+    public void SetUrl(string? url)
+    {
+        var next = Clean(url) ?? ReadUploaderUrl();
+        if (next == BaseUrl) return;
+        lock (_gate)
+        {
+            BaseUrl = next;
+            _recipes.Clear();
+            _items.Clear();
+            _askedRecipes.Clear();
+            _askedItems.Clear();
+        }
+        Updated?.Invoke();
+    }
 
     private static string? Clean(string? url) => url is { Length: > 8 } s && s.StartsWith("https://") ? s.TrimEnd('/') : null;
 

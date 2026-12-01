@@ -244,6 +244,9 @@ public sealed class UiText
     public string GatherOverlay { get; init; } = "Gathering overlay";
     public string GatherOverlayHint { get; init; } =
         "A card during a gathering session: units gathered, ×2 procs, rarity procs, fails and the market value of the haul. Drag it where you want. A session ends five minutes after the last gather.";
+    public string CompanionSite { get; init; } = "Price site";
+    public string CompanionSiteHint { get; init; } =
+        "Optional. The https:// address of a companion site that serves market prices: the crafting and gathering cards then show costs, values and whether a recipe pays. The ids of the recipes and items of your sessions are sent to it. Empty: nothing is asked, nothing is sent.";
     public string FooterPvp { get; init; } = "PvP";
     public string FooterCrafts { get; init; } = "Crafts";
     public string TipPvp { get; init; } = "PvP crowd control recap";

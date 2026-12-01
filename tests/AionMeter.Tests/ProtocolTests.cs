@@ -376,4 +376,13 @@ public class ProtocolTests
         dec.Feed([.. dmg.AsSpan(5), .. Heartbeat, .. Packet(0x4136, new byte[5])]);
         Assert.Equal([Opcodes.Heartbeat, (ushort)0x4136], seen);
     }
+
+    [Theory]
+    [InlineData(100000301, true)]   // stun
+    [InlineData(141600201, true)]   // a silence named in the catalog
+    [InlineData(100000991, true)]   // shared status range, not named yet
+    [InlineData(187300021, false)]  // a Chanter's party buff
+    [InlineData(127800012, false)]  // a Templar's buff on an ally
+    public void OnlyCrowdControlCountsAsControl(int effect, bool expected) =>
+        Assert.Equal(expected, AionMeter.Core.Combat.ControlCatalog.IsControl(effect));
 }
