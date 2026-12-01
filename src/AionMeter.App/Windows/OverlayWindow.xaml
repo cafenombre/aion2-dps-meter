@@ -503,6 +503,8 @@
                                 <TextBlock Text="{Binding TimersLabel}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
+                        <Button Style="{StaticResource TimersPill}" Content="{Binding T.FooterPvp}" Click="Pvp_Click" ToolTip="{Binding T.TipPvp}" Margin="6,0,0,0" />
+                        <Button Style="{StaticResource TimersPill}" Content="{Binding T.FooterCrafts}" Click="Activity_Click" ToolTip="{Binding T.TipActivity}" Margin="6,0,0,0" />
                         <Button Style="{StaticResource FooterLink}" Content="{Binding T.OpenFight}" Click="Details_Click" Effect="{StaticResource TextShadow}" />
                         <Button Style="{StaticResource FooterLink}" Click="Segments_Click" Effect="{StaticResource TextShadow}">
                             <TextBlock><Run Text="{Binding T.Fights, Mode=OneWay}" /><Run Text=" " /><Run Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="8" /></TextBlock>

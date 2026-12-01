@@ -2,9 +2,9 @@
 
 [English](README.md) · **Русский**
 
-**[⬇ Скачать установщик](https://github.com/cyberbadger6969/aion2-dps-meter/releases/latest/download/AION2DpsMeter-Setup.exe)** ·
-[zip без установки](https://github.com/cyberbadger6969/aion2-dps-meter/releases/latest/download/AION2DpsMeter-win-x64.zip) ·
-[все файлы последнего релиза](https://github.com/cyberbadger6969/aion2-dps-meter/releases/latest) — ссылки всегда ведут на
+**[⬇ Скачать установщик](https://github.com/cafenombre/aion2-dps-meter/releases/latest/download/AION2DpsMeter-Setup.exe)** ·
+[zip без установки](https://github.com/cafenombre/aion2-dps-meter/releases/latest/download/AION2DpsMeter-win-x64.zip) ·
+[все файлы последнего релиза](https://github.com/cafenombre/aion2-dps-meter/releases/latest) — ссылки всегда ведут на
 самую новую версию.
 
 <p align="center"><img src="docs/images/overlay-fight.gif" width="380" alt="Оверлей во время боя с боссом"></p>
@@ -54,7 +54,7 @@ gh release create v<версия> dist\AION2DpsMeter-Setup-v<версия>.exe d
 ```
 
 Файлы без номера версии (`AION2DpsMeter-Setup.exe`, `AION2DpsMeter-win-x64.zip`) нужны для постоянных ссылок: сайт ведёт на
-`https://github.com/cyberbadger6969/aion2-dps-meter/releases/latest/download/AION2DpsMeter-Setup.exe` и всегда отдаёт
+`https://github.com/cafenombre/aion2-dps-meter/releases/latest/download/AION2DpsMeter-Setup.exe` и всегда отдаёт
 последнюю версию.
 
 ## Требования для сборки из исходников

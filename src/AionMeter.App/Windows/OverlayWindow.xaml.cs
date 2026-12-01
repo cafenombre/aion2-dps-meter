@@ -638,6 +638,16 @@ public partial class OverlayWindow : Window
             entry.SelfDps, entry.SelfPlace, entry.PartyDps, null, entry));
     }
 
+    private void Pvp_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_drag.JustDragged) AppHost.Current.ShowPvp();
+    }
+
+    private void Activity_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_drag.JustDragged) AppHost.Current.ShowActivity();
+    }
+
     private void Timers_Click(object sender, RoutedEventArgs e)
     {
         if (!_drag.JustDragged) AppHost.Current.ShowBossTimers();

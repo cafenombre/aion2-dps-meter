@@ -49,6 +49,9 @@ public partial class SettingsWindow : Window
         ShowGear.IsChecked = s.ShowGear;
         TwoLineRows.IsChecked = s.TwoLineRows;
         CubeAlert.IsChecked = s.CubeAlert;
+        ControlAlert.IsChecked = s.ControlAlert;
+        CraftOverlay.IsChecked = s.CraftOverlay;
+        GatherOverlay.IsChecked = s.GatherOverlay;
         CubePanel.Visibility = s.CubeUnlocked ? Visibility.Visible : Visibility.Collapsed;
         AutoShow.IsChecked = s.AutoShow;
         AutoHideSeconds.Text = s.AutoHideSeconds.ToString();
@@ -110,6 +113,9 @@ public partial class SettingsWindow : Window
         s.ShowGear = ShowGear.IsChecked == true;
         s.TwoLineRows = TwoLineRows.IsChecked == true;
         s.CubeAlert = CubeAlert.IsChecked == true;
+        s.ControlAlert = ControlAlert.IsChecked == true;
+        s.CraftOverlay = CraftOverlay.IsChecked == true;
+        s.GatherOverlay = GatherOverlay.IsChecked == true;
         s.AutoShow = AutoShow.IsChecked == true;
         if (int.TryParse(AutoHideSeconds.Text, out var autoHide)) s.AutoHideSeconds = Math.Clamp(autoHide, 0, 3600);
         s.ShowOnStart = ShowOnStart.IsChecked == true;

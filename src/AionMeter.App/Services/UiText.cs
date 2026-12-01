@@ -219,6 +219,91 @@ public sealed class UiText
     public string TrayHide { get; init; } = "Hide overlay";
     public string TrayShow { get; init; } = "Show overlay";
     public string TrayHistory { get; init; } = "Fight history…";
+    public string TrayPvp { get; init; } = "PvP crowd control recap…";
+    public string TrayActivity { get; init; } = "Crafting and gathering…";
+
+    // ---------------------------------------------------------------- crafting and gathering
+    public string CraftTitle { get; init; } = "C R A F T I N G";
+    public string CraftCrafted { get; init; } = "Crafted";
+    public string CraftProcs { get; init; } = "Procs";
+    public string CraftFails { get; init; } = "Fails";
+    public string CraftNet { get; init; } = "Gain / loss";
+    public string CraftMoney { get; init; } = "Materials {0} → sold {1} after fees";
+    public string CraftUnpriced { get; init; } = "{0} without a price";
+    public string CraftNoPrices { get; init; } = "No market price yet";
+    public string CraftWorth { get; init; } = "WORTH IT";
+    public string CraftNotWorth { get; init; } = "NOT WORTH IT";
+    public string CraftExpected { get; init; } = "{0} per craft on average";
+    public string CraftRates { get; init; } = "proc {0} % · fail {1} % expected";
+    public string CraftRecap { get; init; } = "Recap";
+    public string GatherTitle { get; init; } = "G A T H E R I N G";
+    public string GatherDoubles { get; init; } = "×2";
+    public string GatherUpgrades { get; init; } = "Rarity";
+    public string GatherAttempts { get; init; } = "{0} gathers";
+    public string GatherPerHour { get; init; } = "{0} per hour";
+    public string GatherOverlay { get; init; } = "Gathering overlay";
+    public string GatherOverlayHint { get; init; } =
+        "A card during a gathering session: units gathered, ×2 procs, rarity procs, fails and the market value of the haul. Drag it where you want. A session ends five minutes after the last gather.";
+    public string FooterPvp { get; init; } = "PvP";
+    public string FooterCrafts { get; init; } = "Crafts";
+    public string TipPvp { get; init; } = "PvP crowd control recap";
+    public string TipActivity { get; init; } = "Crafting and gathering sessions";
+    public string CraftOverlay { get; init; } = "Crafting overlay";
+    public string CraftOverlayHint { get; init; } =
+        "A card on the right edge of the screen during a crafting session: crafted, procs, fails, XP and the gain or loss at market prices. A session ends five minutes after the last craft.";
+    public string ActivityTitle { get; init; } = "Crafting and gathering";
+    public string ActivityEmpty { get; init; } = "No session yet. One is saved five minutes after the last craft or the last gather.";
+    public string ActivityDelete { get; init; } = "Delete selected session";
+    public string ActivityCrafting { get; init; } = "Crafting session";
+    public string ActivityGathering { get; init; } = "Gathering session";
+    public string ActivityCraftTitle { get; init; } = "Crafting · {0} crafts";
+    public string ActivityGatherTitle { get; init; } = "Gathering · {0} units";
+    public string ActivityProcsShort { get; init; } = "{0} procs";
+    public string ActivityFailsShort { get; init; } = "{0} fails";
+    public string ActivityRecipe { get; init; } = "Recipe";
+    public string ActivityCost { get; init; } = "Materials";
+    public string ActivityResource { get; init; } = "Resource";
+    public string ActivityAttempts { get; init; } = "{0} attempts";
+    public string ActivityAttemptsShort { get; init; } = "Attempts";
+    public string ActivityUnits { get; init; } = "Gathered";
+    public string ActivityDoubles { get; init; } = "×2 procs";
+    public string ActivityUpgrades { get; init; } = "Rarity procs";
+    public string ActivityValue { get; init; } = "Market value";
+    public string ActivityPriceNote { get; init; } = "Prices are today's lowest listings; a sale keeps 88 %, a failure loses its materials.";
+    public string ActivityGatherNote { get; init; } = "Market value: units gathered at today's lowest listing, before any fee.";
+    public string ActivityUnpricedGathers { get; init; } = "{0} gathers have no price.";
+
+    // ---------------------------------------------------------------- crowd control
+    public string PvpTitle { get; init; } = "PvP crowd control";
+    public string PvpShowDebuffs { get; init; } = "Show debuffs too";
+    public string PvpEmpty { get; init; } = "No PvP session yet. One is saved 30 seconds after the last effect exchanged with another player.";
+    public string PvpReceived { get; init; } = "ON YOU";
+    public string PvpDealt { get; init; } = "BY YOU";
+    public string PvpHardControl { get; init; } = "of hard control";
+    public string PvpHardControlHint { get; init; } = "Hard control: stun, knockdown, root, silence and blind, overlaps counted once.";
+    public string PvpTimeline { get; init; } = "IN ORDER";
+    public string PvpYou { get; init; } = "You";
+    public string PvpBroken { get; init; } = "broken";
+    public string PvpBrokenBy { get; init; } = "broken by {0}";
+    public string PvpBrokenCount { get; init; } = "{0} broken";
+    public string PvpEndNotSeen { get; init; } = "end not seen";
+    public string ControlAlert { get; init; } = "Crowd control alert";
+    public string ControlAlertHint { get; init; } =
+        "A card under the middle of the screen while another player's stun, knockdown, root, silence or blind is on you, with the time left.";
+    public IReadOnlyDictionary<Core.Combat.ControlKind, string> ControlNames { get; init; } = new Dictionary<Core.Combat.ControlKind, string>
+    {
+        [Core.Combat.ControlKind.Debuff] = "Debuff",
+        [Core.Combat.ControlKind.Stun] = "Stun",
+        [Core.Combat.ControlKind.Knockdown] = "Knockdown",
+        [Core.Combat.ControlKind.Root] = "Root",
+        [Core.Combat.ControlKind.Silence] = "Silence",
+        [Core.Combat.ControlKind.Blind] = "Blind",
+        [Core.Combat.ControlKind.Slow] = "Slow",
+        [Core.Combat.ControlKind.Pull] = "Pull",
+        [Core.Combat.ControlKind.Knockback] = "Knockback",
+    };
+
+    public string ControlName(Core.Combat.ControlKind kind) => ControlNames.TryGetValue(kind, out var n) ? n : kind.ToString();
     public string TraySettings { get; init; } = "Settings…";
     public string TrayDemo { get; init; } = "Run demo fight";
     public string TrayReplay { get; init; } = "Replay capture file…";

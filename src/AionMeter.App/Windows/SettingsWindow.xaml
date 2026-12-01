@@ -99,6 +99,15 @@
                                           Content="{Binding CubeAlert, Source={x:Static s:UiText.Current}}" />
                                 <TextBlock Style="{StaticResource Hint}" Text="{Binding CubeAlertHint, Source={x:Static s:UiText.Current}}" />
                             </StackPanel>
+                            <CheckBox x:Name="CraftOverlay" Style="{StaticResource DarkCheck}" Margin="0,6,0,0"
+                                      Content="{Binding CraftOverlay, Source={x:Static s:UiText.Current}}" />
+                            <TextBlock Style="{StaticResource Hint}" Text="{Binding CraftOverlayHint, Source={x:Static s:UiText.Current}}" />
+                            <CheckBox x:Name="GatherOverlay" Style="{StaticResource DarkCheck}" Margin="0,6,0,0"
+                                      Content="{Binding GatherOverlay, Source={x:Static s:UiText.Current}}" />
+                            <TextBlock Style="{StaticResource Hint}" Text="{Binding GatherOverlayHint, Source={x:Static s:UiText.Current}}" />
+                            <CheckBox x:Name="ControlAlert" Style="{StaticResource DarkCheck}" Margin="0,6,0,0"
+                                      Content="{Binding ControlAlert, Source={x:Static s:UiText.Current}}" />
+                            <TextBlock Style="{StaticResource Hint}" Text="{Binding ControlAlertHint, Source={x:Static s:UiText.Current}}" />
                             <CheckBox x:Name="AutoShow" Style="{StaticResource DarkCheck}" Margin="0,6,0,0"
                                       Content="{Binding AutoShow, Source={x:Static s:UiText.Current}}" />
                             <TextBlock Style="{StaticResource Hint}" Text="{Binding AutoShowHint, Source={x:Static s:UiText.Current}}" />

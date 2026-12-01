@@ -30,6 +30,21 @@ public sealed class CombatTracker
     /// <summary>Raised on the processing thread after a segment closes (kill, wipe, idle, zone change, manual).</summary>
     public event Action<FightRecord>? EncounterFinished;
 
+    /// <summary>Status effects exchanged with other players (crowd control recap). Use it under no lock of your own.</summary>
+    public ControlTracker Control { get; } = new();
+
+    /// <summary>The local player's crafting and gathering sessions; it has its own lock and events.</summary>
+    public ActivityTracker Activity { get; } = new();
+
+    /// <summary>The hard control on the local player at <paramref name="nowMs"/> (wall clock), if any.</summary>
+    public ActiveControl? ActiveControl(long nowMs)
+    {
+        lock (_gate) return Control.Active(nowMs, _entities);
+    }
+
+    /// <summary>Raised on the processing thread when a stretch of player-versus-player fighting ends.</summary>
+    public event Action<PvpSession>? PvpFinished;
+
     /// <summary>Raised when the local character is identified.</summary>
     public event Action<string>? SelfIdentified;
 
@@ -77,6 +92,7 @@ public sealed class CombatTracker
         {
             if (e.TimeMs > LastEventMs) LastEventMs = e.TimeMs;
             CheckIdle(e.TimeMs);
+            Control.Process(e, _entities); // before the registry learns of a zone change
 
             switch (e)
             {
@@ -161,6 +177,7 @@ public sealed class CombatTracker
             }
         }
         FlushFinished();
+        if (e is CraftStartedEvent or CraftXpEvent or CraftResultEvent or GatheredEvent) Activity.Process(e);
         if (selfName is not null) SelfIdentified?.Invoke(selfName);
     }
 
@@ -171,8 +188,10 @@ public sealed class CombatTracker
         {
             if (_current is { IsActive: true } enc) AttributeOrphans(enc, nowMs);
             CheckIdle(nowMs);
+            Control.Tick(nowMs, _entities);
         }
         FlushFinished();
+        Activity.Tick(nowMs);
     }
 
     /// <summary>Closes the running segment (it is still saved if long enough) and blanks the live view.</summary>
@@ -182,8 +201,10 @@ public sealed class CombatTracker
         {
             if (_current is { IsActive: true }) Finish(EncounterEndReason.Manual, _current.LastDamageMs);
             _viewCleared = true;
+            Control.Close(_entities);
         }
         FlushFinished();
+        Activity.Close();
     }
 
     public void ClearHistory()
@@ -622,14 +643,21 @@ public sealed class CombatTracker
         _justFinished.Add(enc);
     }
 
+    private void FlushPvp(IReadOnlyList<PvpSession> sessions)
+    {
+        foreach (var session in sessions) PvpFinished?.Invoke(session);
+    }
+
     private void FlushFinished()
     {
         List<FightRecord>? records = null;
         List<BossNotice>? notices = null;
         List<FieldBossListEvent>? lists = null;
         List<PartyRosterEvent>? rosters = null;
+        IReadOnlyList<PvpSession> pvp;
         lock (_gate)
         {
+            pvp = Control.TakeFinished();
             if (_pendingRosters.Count > 0)
             {
                 rosters = new List<PartyRosterEvent>(_pendingRosters);
@@ -664,6 +692,7 @@ public sealed class CombatTracker
             foreach (var r in rosters) received(r);
         if (records is not null && EncounterFinished is { } handler)
             foreach (var r in records) handler(r);
+        FlushPvp(pvp);
     }
 
     // ---------------------------------------------------------------- snapshots

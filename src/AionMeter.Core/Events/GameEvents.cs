@@ -149,3 +149,39 @@ public sealed record BattleStateEvent(long TimeMs, uint ActorId, bool InCombat) 
 
 /// <summary>A map load. <paramref name="IsTeleport"/> is true for a re-load inside the same map.</summary>
 public sealed record ZoneChangedEvent(long TimeMs, int MapId, string ZoneName, bool IsDungeon, bool IsTeleport = false) : GameEvent(TimeMs);
+
+/// <summary>
+/// A status effect was put on an entity (<c>2A 38</c>): buffs, debuffs and crowd control alike, on players and NPCs.
+/// </summary>
+/// <param name="Instance">The effect's slot on the target: <see cref="EffectRemovedEvent"/> names it to end the effect.</param>
+/// <param name="EffectCode">The effect itself. A skill's own effects are its code × 10 + n (Poach 12130000 → 121300001);
+/// crowd control shared by many skills is 1000002xx / 1000003xx.</param>
+/// <param name="DurationMs">Planned duration; 0 for an effect without one.</param>
+/// <param name="SkillCode">The skill that applied it; 0 when the record does not carry one.</param>
+public sealed record EffectAppliedEvent(long TimeMs, uint TargetId, uint SourceId, uint Instance, int EffectCode,
+    int DurationMs, int SkillCode, int Level) : GameEvent(TimeMs);
+
+/// <summary>A status effect ended (<c>2C 38</c>).</summary>
+/// <param name="Reason">1 ran out, 11 removed before its time (a break or a cleanse), 7 and 13 replaced or cancelled.</param>
+/// <param name="ById">Who took it off, when a skill did (0 otherwise); <paramref name="BySkill"/> is that skill.</param>
+public sealed record EffectRemovedEvent(long TimeMs, uint TargetId, uint Instance, byte Reason, uint ById = 0, int BySkill = 0) : GameEvent(TimeMs)
+{
+    public const byte Expired = 1;
+    public const byte Broken = 11;
+}
+
+/// <summary>The local player started a craft (<c>6F 8D</c>); the result follows seconds later.</summary>
+public sealed record CraftStartedEvent(long TimeMs, int RecipeId) : GameEvent(TimeMs);
+
+/// <summary>Profession XP from a craft (<c>7C 8D</c>), just before its result.</summary>
+/// <param name="InLevel">XP inside the current level after the gain.</param>
+public sealed record CraftXpEvent(long TimeMs, byte Profession, long InLevel, int Gained) : GameEvent(TimeMs);
+
+/// <summary>The local player's craft ended (<c>71 8D</c>): 0 the normal product, 1 the proc.</summary>
+public sealed record CraftResultEvent(long TimeMs, byte Result) : GameEvent(TimeMs);
+
+/// <summary>
+/// The local player's gathering attempt ended (<c>33 8D</c>): result 0 gathered, 1 gathered one grade up, 2 failed
+/// (then <paramref name="Quantity"/> is 0 and the item is what the node holds). <paramref name="Bonus"/> is a doubling proc.
+/// </summary>
+public sealed record GatheredEvent(long TimeMs, byte Result, uint NodeId, int ItemCode, int Quantity, int Bonus) : GameEvent(TimeMs);

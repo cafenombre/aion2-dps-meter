@@ -22,6 +22,8 @@ return args.FirstOrDefault() switch
     "crits" when args.Length > 1 => Crits(args[1]),
     "entities" when args.Length > 1 => Entities(args[1]),
     "casts" when args.Length > 1 => Casts(args[1]),
+    "pvp" when args.Length > 1 => Pvp(args[1]),
+    "activity" when args.Length > 1 => Activity(args[1]),
     "bosslist" when args.Length > 1 => BossList(args[1]),
     "times" when args.Length > 1 => Times(args[1]),
     "fieldbosses" when args.Length > 1 => FieldBosses(args[1]),
@@ -41,6 +43,9 @@ int Usage()
         aionmeter-cli crits <file.pcap>             damage-type / modifier statistics per class (crit check)
         aionmeter-cli entities <file.pcap>          damage dealers that are not announced players, by spawn kind
         aionmeter-cli casts <file.pcap>             tie ownerless skill effects to the casts that made them
+        aionmeter-cli activity <file.pcap>          crafting and gathering sessions of the local player
+        aionmeter-cli pvp <file.pcap> [--self <id>] crowd control exchanged with other players, per session
+                                                    (--save <dir> writes them where the meter reads them, --all lists debuffs too)
         aionmeter-cli update-check [--pretend 0.0.1] [--download <dir>]
                                                     what the meter's update check sees on GitHub; download + verify the installer
         """);
@@ -130,6 +135,66 @@ int Replay(string path)
     Console.WriteLine($"{n} packets");
     stats.Print(replay.Pipeline);
     PrintFights(tracker);
+    return 0;
+}
+
+int Activity(string path)
+{
+    var tracker = new CombatTracker(data, new MeterOptions { TargetMode = TargetMode.All });
+    var saveAt = Array.IndexOf(args, "--save"); // the meter's own folder: sessions land where its recap reads them
+    var saveDir = saveAt >= 0 && saveAt + 1 < args.Length ? args[saveAt + 1] : null;
+    tracker.Activity.CraftFinished += s =>
+    {
+        if (saveDir is not null) Console.WriteLine("saved " + new AionMeter.Core.Storage.SessionStore<CraftSession>(Path.Combine(saveDir, "crafts"), x => x.StartedAt).Save(s));
+        Console.WriteLine($"\n== crafting {s.StartedAt.ToLocalTime():HH:mm:ss} · {Format.ClockPrecise(s.DurationMs)} · {s.Crafts.Count} crafts, {s.Procs} procs, {s.Fails} fails, {s.Xp} XP");
+        var levels = CraftLevels.LevelsOf(s.Crafts);
+        for (var i = 0; i < s.Crafts.Count; i++)
+        {
+            var c = s.Crafts[i];
+            Console.WriteLine($"  {DateTimeOffset.FromUnixTimeMilliseconds(c.TimeMs).ToLocalTime():HH:mm:ss} recipe {c.RecipeId} result {c.Result} xp {c.Xp} in level {c.XpInLevel} level {levels[i]}");
+        }
+    };
+    tracker.Activity.GatherFinished += s =>
+    {
+        if (saveDir is not null) Console.WriteLine("saved " + new AionMeter.Core.Storage.SessionStore<GatherSession>(Path.Combine(saveDir, "gathers"), x => x.StartedAt).Save(s));
+        Console.WriteLine($"\n== gathering {s.StartedAt.ToLocalTime():HH:mm:ss} · {Format.ClockPrecise(s.DurationMs)} · {s.Gathers.Count} attempts, {s.Units} units, {s.Fails} fails, {s.Doubles} doubled, {s.Upgrades} upgraded");
+        foreach (var g in s.Gathers.GroupBy(g => g.ItemCode))
+            Console.WriteLine($"  item {g.Key}: {g.Count()} attempts, {g.Sum(x => x.Units)} units, {g.Count(x => x.IsFail)} fails, {g.Count(x => !x.IsFail && x.Bonus > 0)} doubled");
+    };
+    var replay = new PcapReplaySource(data, path, realtime: false);
+    replay.EventDecoded += tracker.Process;
+    replay.RunToEnd();
+    tracker.Reset();
+    return 0;
+}
+
+int Pvp(string path)
+{
+    var tracker = new CombatTracker(data, new MeterOptions { TargetMode = TargetMode.All });
+    var selfAt = Array.IndexOf(args, "--self");
+    if (selfAt >= 0 && selfAt + 1 < args.Length) tracker.Control.SelfOverride = uint.Parse(args[selfAt + 1]);
+    var sessions = new List<PvpSession>();
+    tracker.PvpFinished += sessions.Add;
+    var replay = new PcapReplaySource(data, path, realtime: false);
+    replay.EventDecoded += tracker.Process;
+    replay.RunToEnd();
+    tracker.Reset();
+    var saveAt = Array.IndexOf(args, "--save");
+    var store = saveAt >= 0 && saveAt + 1 < args.Length ? new AionMeter.Core.Storage.PvpStore(args[saveAt + 1]) : null;
+    foreach (var s in sessions)
+    {
+        if (store is not null) Console.WriteLine($"saved {store.Save(s)}");
+        Console.WriteLine($"\n== {s.StartedAt.ToLocalTime():HH:mm:ss} · {Format.ClockPrecise(s.DurationMs)} · {s.SelfName} vs {string.Join(", ", s.Opponents)} · {s.Entries.Count} effects");
+        foreach (var received in new[] { true, false })
+        {
+            Console.WriteLine($"  {(received ? "Received" : "Dealt")}: hard control {s.HardControlMs(received) / 1000.0:0.0} s");
+            foreach (var t in s.Totals(received))
+                Console.WriteLine($"    {t.Kind,-10} ×{t.Count}  {t.TotalMs / 1000.0,5:0.0} s{(t.Broken > 0 ? $"  ({t.Broken} broken)" : "")}");
+        }
+        foreach (var e in s.Entries.Where(e => e.Kind != ControlKind.Debuff || args.Contains("--all")))
+            Console.WriteLine($"  {DateTimeOffset.FromUnixTimeMilliseconds(e.StartMs).ToLocalTime():HH:mm:ss.f} {(e.Received ? "<-" : "->")} {e.Other,-12} {e.Kind,-10} {data.SkillName(e.SkillCode),-22} {e.PlannedMs / 1000.0:0.0} s planned, {(e.ActualMs < 0 ? "end not seen" : $"{e.ActualMs / 1000.0:0.0} s")}{(e.Broken ? $" BROKEN by {(e.BrokenBySkill != 0 ? data.SkillName(e.BrokenBySkill) : "?")}" : "")}");
+    }
+    if (sessions.Count == 0) Console.WriteLine("No player-versus-player effects found.");
     return 0;
 }
 

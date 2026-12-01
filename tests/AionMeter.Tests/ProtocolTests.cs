@@ -1,3 +1,4 @@
+using AionMeter.Core.Combat;
 using AionMeter.Core.Events;
 using AionMeter.Core.Game;
 using AionMeter.Core.Protocol;
@@ -34,6 +35,87 @@ public class ProtocolTests
         Assert.Equal(hits, d.HitCount);
         Assert.Equal(crit, d.Flags.HasFlag(HitFlags.Critical));
         Assert.Equal(10540, d.PowerScalar);
+    }
+
+    // Crafting and gathering from EU captures of 2026-11-29 (Orichalcum Gloves; Orichalcum Ore, a doubled gather, a failed Diamond).
+    [Fact]
+    public void Craft_records_decode()
+    {
+        var start = Assert.IsType<CraftStartedEvent>(Assert.Single(Parse(Opcodes.CraftStart, "00050041102819010002020006020000060200000200520000005200000000")));
+        Assert.Equal(422056001, start.RecipeId);
+        var xp = Assert.IsType<CraftXpEvent>(Assert.Single(Parse(Opcodes.CraftXp, "029d000000000000006d00000000000000")));
+        Assert.Equal(157, xp.InLevel);
+        Assert.Equal(109, xp.Gained);
+        Assert.Equal(CraftRecord.Proc, Assert.IsType<CraftResultEvent>(Assert.Single(Parse(Opcodes.CraftResult, "01050000"))).Result);
+    }
+
+    [Theory]
+    [InlineData("003acdb7016d5265240100000000000000000000000000000000", 0, 610620013, 1, 0)]
+    [InlineData("003afac2026d5265240100000001000000000000000000000000", 0, 610620013, 1, 1)]   // doubled
+    [InlineData("013acdb7016e5265240100000000000000000000000000000000", 1, 610620014, 1, 0)]   // one grade up
+    [InlineData("023ab5cf02baee65240000000000000000000000000000000000", 2, 610660026, 0, 0)]   // failed
+    public void Gather_results_decode(string hex, byte result, int item, int quantity, int bonus)
+    {
+        var g = Assert.IsType<GatheredEvent>(Assert.Single(Parse(Opcodes.GatherResult, hex)));
+        Assert.Equal((result, item, quantity, bonus), (g.Result, g.ItemCode, g.Quantity, g.Bonus));
+    }
+
+    [Fact]
+    public void Profession_level_comes_from_a_level_up()
+    {
+        // 1101 XP in the level, +84 → 48: the level that filled holds 1137 XP, which is level 70.
+        var crafts = new[] { 1017, 1101, 48, 157 }.Select((inLevel, i) => new CraftRecord(i, 422056001, 0, i == 3 ? 109 : 84, inLevel)).ToList();
+        Assert.Equal(new[] { 70, 70, 71, 71 }, CraftLevels.LevelsOf(crafts));
+        Assert.Equal(new[] { 0, 0 }, CraftLevels.LevelsOf(crafts.Take(2).ToList()));
+        Assert.Equal(new[] { 70, 70 }, CraftLevels.LevelsOf(crafts.Take(2).ToList(), knownLevel: 70));
+    }
+
+    // Status effects from an EU duel capture (2026-11-29): a Templar (12675) on an Assassin (9208).
+    [Fact]
+    public void Effect_applied_with_a_skill_decodes()
+    {
+        // Poach's 2 s crowd control
+        var e = Assert.IsType<EffectAppliedEvent>(Assert.Single(Parse(Opcodes.EffectApplied,
+            "f847011357c9e1f505d007000000000000545969" + "27a20100008363015c17b900003486aec7602cf4c700700547")));
+        Assert.Equal(9208u, e.TargetId);
+        Assert.Equal(12675u, e.SourceId);
+        Assert.Equal(87u, e.Instance);
+        Assert.Equal(100000201, e.EffectCode);
+        Assert.Equal(2000, e.DurationMs);
+        Assert.Equal(12130140, e.SkillCode);
+    }
+
+    [Fact]
+    public void Effect_applied_without_a_skill_decodes()
+    {
+        var e = Assert.IsType<EffectAppliedEvent>(Assert.Single(Parse(Opcodes.EffectApplied,
+            "836301114e47ad4b07d0070000000000005c606927a2010000836301" + "00efc5aec70473f4c717730547")));
+        Assert.Equal(12675u, e.TargetId);
+        Assert.Equal(78u, e.Instance);
+        Assert.Equal(122400071, e.EffectCode);
+        Assert.Equal(2000, e.DurationMs);
+        Assert.Equal(0, e.SkillCode);
+    }
+
+    [Fact]
+    public void Effects_removed_decode_one_per_slot()
+    {
+        var events = Parse(Opcodes.EffectRemoved, "f84703005e01005c01005a01").Cast<EffectRemovedEvent>().ToList();
+        Assert.Equal(new uint[] { 94, 92, 90 }, events.Select(e => e.Instance));
+        Assert.All(events, e => { Assert.Equal(9208u, e.TargetId); Assert.Equal(EffectRemovedEvent.Expired, e.Reason); });
+    }
+
+    [Fact]
+    public void Effect_removed_by_a_skill_names_it()
+    {
+        // The Templar's own slot ends, then a stun on him (slot 101) is broken by one of his skills.
+        var events = Parse(Opcodes.EffectRemoved, "83630200" + "6d07" + "07650b8363a012bb008b461349").Cast<EffectRemovedEvent>().ToList();
+        Assert.Equal(2, events.Count);
+        Assert.Equal(109u, events[0].Instance);
+        Assert.Equal(101u, events[1].Instance);
+        Assert.Equal(EffectRemovedEvent.Broken, events[1].Reason);
+        Assert.Equal(12675u, events[1].ById);
+        Assert.Equal(12260000, events[1].BySkill);
     }
 
     // Casts from the EU capture of 2026-10-05 22:20: a Sorcerer's Bittercold Wind on boss 46161 (sequence byte above

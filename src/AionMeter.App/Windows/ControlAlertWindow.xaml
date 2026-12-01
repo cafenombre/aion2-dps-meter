@@ -1,0 +1,35 @@
+<Window x:Class="AionMeter.App.Windows.ControlAlertWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Crowd control" SizeToContent="WidthAndHeight"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize" Focusable="False"
+        IsHitTestVisible="False" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        FontFamily="{StaticResource UiFont}">
+    <!-- "You are stunned": a card under the middle of the screen while a hard control runs on the local player; like
+         the cube card it never takes the mouse or the keyboard -->
+    <Border Margin="14" CornerRadius="12" BorderThickness="1.5" Padding="18,10,18,12" MinWidth="300" BorderBrush="#CCEF4D56">
+        <Border.Background>
+            <SolidColorBrush Color="#1A0B0D" Opacity="0.9" />
+        </Border.Background>
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.7" Color="#EF4D56" />
+        </Border.Effect>
+        <StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="KindText" FontSize="24" FontWeight="Bold" Foreground="#FF6B73" />
+                <TextBlock x:Name="ClockText" Grid.Column="1" FontFamily="{StaticResource NumberFont}" FontSize="24" FontWeight="SemiBold"
+                           Foreground="White" Margin="18,0,0,0" />
+            </Grid>
+            <TextBlock x:Name="SourceText" FontSize="13" Foreground="#E8C2C5" Margin="0,1,0,8" />
+            <!-- What is left of it -->
+            <Border Height="5" CornerRadius="2.5" Background="#33FFFFFF">
+                <Border x:Name="Bar" HorizontalAlignment="Left" CornerRadius="2.5" Background="#EF4D56" />
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

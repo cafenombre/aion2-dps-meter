@@ -100,6 +100,26 @@ public sealed class PacketParser
             case Opcodes.ObjectGone:
                 if (Wire.TryVarint(body, 0, out var goneId, out _) && IsEntityId(goneId)) Emit(new WorldObjectGoneEvent(TimeMs, goneId));
                 break;
+            case Opcodes.CraftStart:
+                if (body.Length >= 7 && Wire.U32(body, 3) is >= 100_000_000 and <= 999_999_999 and var recipe)
+                    Emit(new CraftStartedEvent(TimeMs, (int)recipe));
+                break;
+            case Opcodes.CraftXp:
+                if (body.Length >= 17 && Wire.U32(body, 5) == 0 && Wire.U32(body, 9) is > 0 and <= 100_000 and var gained && Wire.U32(body, 13) == 0)
+                    Emit(new CraftXpEvent(TimeMs, body[0], Wire.U32(body, 1), (int)gained));
+                break;
+            case Opcodes.CraftResult:
+                if (body.Length == 4) Emit(new CraftResultEvent(TimeMs, body[0]));
+                break;
+            case Opcodes.GatherResult:
+                ParseGathered(body);
+                break;
+            case Opcodes.EffectApplied:
+                ParseEffectApplied(body);
+                break;
+            case Opcodes.EffectRemoved:
+                ParseEffectRemoved(body);
+                break;
             case Opcodes.BattleToggle:
                 ParseBattleToggle(body);
                 break;
@@ -894,6 +914,68 @@ public sealed class PacketParser
         catch (DecoderFallbackException)
         {
             return false;
+        }
+    }
+
+    /// <summary><c>result u8, 3A, node varint, item u32, quantity u32, bonus u32</c>, zeros.</summary>
+    private void ParseGathered(ReadOnlySpan<byte> b)
+    {
+        var o = 0;
+        if (!Wire.TryU8(b, ref o, out var result) || !Wire.TryU8(b, ref o, out _)) return;
+        if (!Wire.TryVarint(b, ref o, out var node)) return;
+        if (!Wire.TryU32(b, ref o, out var item) || item is < 100_000_000 or > 999_999_999) return;
+        if (!Wire.TryU32(b, ref o, out var quantity) || !Wire.TryU32(b, ref o, out var bonus) || quantity > 1_000 || bonus > 1_000) return;
+        Emit(new GatheredEvent(TimeMs, result, node, (int)item, (int)quantity, (int)bonus));
+    }
+
+    // ------------------------------------------------------------------ status effects (2A 38 / 2C 38)
+
+    /// <summary>
+    /// <c>target varint, count u8</c>, then per effect <c>kind u8 (0x13 with a skill, 0x11 without), slot varint,
+    /// effect u32, duration u64 ms, end u64 (server epoch ms), caster varint, level u8, [skill u32], 0, x y z f32</c>.
+    /// </summary>
+    private void ParseEffectApplied(ReadOnlySpan<byte> b)
+    {
+        var o = 0;
+        if (!Wire.TryVarint(b, ref o, out var target) || !IsEntityId(target)) return;
+        if (!Wire.TryU8(b, ref o, out var count)) return;
+        for (var i = 0; i < count; i++)
+        {
+            if (!Wire.TryU8(b, ref o, out var kind) || kind is not (0x11 or 0x13)) return;
+            if (!Wire.TryVarint(b, ref o, out var slot)) return;
+            if (!Wire.TryU32(b, ref o, out var effect)) return;
+            if (!Wire.TryU32(b, ref o, out var duration)) return;
+            o += 12;                                              // high half of the duration, end time
+            if (!Wire.TryVarint(b, ref o, out var caster)) return;
+            if (!Wire.TryU8(b, ref o, out var level)) return;
+            uint skill = 0;
+            if (kind == 0x13 && !Wire.TryU32(b, ref o, out skill)) return;
+            o += 13;                                              // 0, position
+            if (o > b.Length || effect is 0 or > int.MaxValue || duration > 86_400_000) return;
+            Emit(new EffectAppliedEvent(TimeMs, target, caster, slot, (int)effect, (int)duration,
+                skill is > 0 and <= 299_999_999 ? (int)skill : 0, level));
+        }
+    }
+
+    /// <summary><c>target varint, count u8</c>, then per effect <c>kind u8, slot varint, reason u8</c> and, for kind 7, who removed it.</summary>
+    private void ParseEffectRemoved(ReadOnlySpan<byte> b)
+    {
+        var o = 0;
+        if (!Wire.TryVarint(b, ref o, out var target) || !IsEntityId(target)) return;
+        if (!Wire.TryU8(b, ref o, out var count)) return;
+        for (var i = 0; i < count; i++)
+        {
+            // 0: it simply ended; 7: a skill took it off, and the entry goes on with who and which (caster, skill u32, u32)
+            if (!Wire.TryU8(b, ref o, out var kind) || kind is not (0 or 7)) return;
+            if (!Wire.TryVarint(b, ref o, out var slot)) return;
+            if (!Wire.TryU8(b, ref o, out var reason)) return;
+            uint by = 0, skill = 0;
+            if (kind == 7)
+            {
+                if (!Wire.TryVarint(b, ref o, out by) || !Wire.TryU32(b, ref o, out skill)) return;
+                o += 4;
+            }
+            Emit(new EffectRemovedEvent(TimeMs, target, slot, reason, by, skill is > 0 and <= 299_999_999 ? (int)skill : 0));
         }
     }
 

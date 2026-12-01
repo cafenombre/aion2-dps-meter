@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/cyberbadger6969/aion2-dps-meter/releases/latest"><img alt="Download the latest release" src="https://img.shields.io/github/v/release/cyberbadger6969/aion2-dps-meter?label=download&color=c9a45c&style=for-the-badge"></a>
+  <a href="https://github.com/cafenombre/aion2-dps-meter/releases/latest"><img alt="Download the latest release" src="https://img.shields.io/github/v/release/cafenombre/aion2-dps-meter?label=download&color=c9a45c&style=for-the-badge"></a>
   <img alt="Windows 10 / 11, 64-bit" src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-2b3a67?style=for-the-badge">
   <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-3dd68c?style=for-the-badge"></a>
 </p>
@@ -23,9 +23,13 @@
 
 > The party in the pictures is made up; the fight is scripted to show the overlay at work.
 
+> **This is a fork** of [cyberbadger6969/aion2-dps-meter](https://github.com/cyberbadger6969/aion2-dps-meter), under the
+> same GPL-3.0 license. It adds a PvP crowd control recap and alert, and crafting and gathering sessions — see
+> [Added in this fork](#added-in-this-fork). Everything else is the original meter.
+
 ## Download
 
-**[⬇ Download the installer](https://github.com/cyberbadger6969/aion2-dps-meter/releases/latest/download/AION2DpsMeter-Setup.exe)** · [portable zip](https://github.com/cyberbadger6969/aion2-dps-meter/releases/latest/download/AION2DpsMeter-win-x64.zip) · [all files of the latest release](https://github.com/cyberbadger6969/aion2-dps-meter/releases/latest)
+**[⬇ Download the installer](https://github.com/cafenombre/aion2-dps-meter/releases/latest/download/AION2DpsMeter-Setup.exe)** · [portable zip](https://github.com/cafenombre/aion2-dps-meter/releases/latest/download/AION2DpsMeter-win-x64.zip) · [all files of the latest release](https://github.com/cafenombre/aion2-dps-meter/releases/latest)
 
 These links always give the newest version:
 
@@ -60,6 +64,30 @@ driver — see [Installation](#installation).
 - **English and Russian** — interface and skill / NPC names in either language, switchable at any time.
 - **Updates itself** — new versions download in the background and install themselves when you are not playing.
 - **Passive** — reads only your own game's network traffic; never touches game memory or sends anything to the game.
+
+## Added in this fork
+
+- **PvP crowd control recap** — every stun, knockdown, root, silence, blind, slow, pull and knockback you received and
+  dealt in a PvP fight: who, which skill, how long it was meant to last, how long it really lasted and whether it was
+  broken (and by which skill). Saved per fight; the *PvP* button in the overlay's footer opens it.
+- **Crowd control alert** — a card in the middle of the screen while a hard control (stun, knockdown, root, silence,
+  blind) runs on you, with its name and the time left (*Settings → Crowd control alert*).
+- **Crafting sessions** — a card during a crafting session: crafted, procs, fails and XP. Sessions are saved; the
+  *Crafts* button in the footer lists them, with a line per recipe.
+- **Gathering sessions** — the same for gathering: units, ×2 procs, rarity procs and fails, per resource.
+- **Money, optionally** — the meter knows no prices by itself. With the address of a companion site that serves them
+  (see below) the cards also show the cost of materials, the value sold after fees, and whether the recipe being
+  crafted pays on average.
+
+Both cards can be dragged anywhere and turned off in the settings. A session ends five minutes after the last craft or
+gather.
+
+**Companion site (optional).** Set `"CompanionSiteUrl": "https://your.site"` in
+`%APPDATA%\AionMeter\settings.json`. The site must answer
+`GET /craft/valeurs?recettes=<recipe ids>&objets=<item ids>` with
+`{ "fee": 0.12, "recipes": { "<id>": { "name", "category", "mastery", "cost", "margin", "pNormal", "pCombo", "normal": { "id", "name", "qty", "price" }, "combo": … } }, "items": { "<id>": { "name", "grade", "price" } } }`
+and may accept `POST /craft/xp` with `{ "recipe", "level", "xp" }`. Without an address nothing is asked and nothing
+is sent.
 
 ## Screenshots
 
@@ -228,7 +256,9 @@ In `%AppData%\AionMeter`. Uninstall from *Settings → Apps*; it asks whether to
 
 The meter reads the game's traffic on your PC and keeps everything there. Its own network requests are: skill icons
 from the official AION 2 CDN and boss portraits from MetaBot.GG (both can be turned off) and the update
-check to `api.github.com` (*Settings → Updates*). No telemetry, no accounts. Packet recordings (*Settings → Capture → Record packets*, off by
+check to `api.github.com` (*Settings → Updates*). If you set a companion site for prices (off by default, see
+[Added in this fork](#added-in-this-fork)), the ids of the recipes and items of your sessions are sent to it, and an XP
+reading when a profession levels up. No telemetry, no accounts. Packet recordings (*Settings → Capture → Record packets*, off by
 default) contain your game traffic including character names — do not publish them.
 
 ## Building from source
@@ -296,7 +326,14 @@ aionmeter-cli update-check --pretend 0.0.1   # what the update check sees on Git
 | `--replay file.pcap --open-last [--tab rotation]` | run a recording through the meter and open the breakdown |
 | `--show` | show the overlay this run even if it is hidden in settings |
 
+## Contributing
+
+Pull requests and issues are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License and credits
+
+This fork is maintained separately from the original meter by
+[cyberbadger6969](https://github.com/cyberbadger6969/aion2-dps-meter), which all of it builds on.
 
 GPL-3.0 — see [LICENSE](LICENSE). Game data tables come from the GPL-3.0 projects
 [A2Tools-DPS-Meter](https://github.com/taengu/A2Tools-DPS-Meter) (taengu) and

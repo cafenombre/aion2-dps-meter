@@ -12,6 +12,8 @@ public sealed class TrayIcon : IDisposable
     private readonly ToolStripMenuItem _clickThrough;
     private readonly ToolStripMenuItem _reset;
     private readonly ToolStripMenuItem _history;
+    private readonly ToolStripMenuItem _pvp;
+    private readonly ToolStripMenuItem _activity;
     private readonly ToolStripMenuItem _timers;
     private readonly ToolStripMenuItem _settings;
     private readonly ToolStripMenuItem _language;
@@ -38,6 +40,8 @@ public sealed class TrayIcon : IDisposable
         _clickThrough = new ToolStripMenuItem("", null, (_, _) => actions.ToggleClickThrough());
         _reset = new ToolStripMenuItem("", null, (_, _) => actions.Reset());
         _history = new ToolStripMenuItem("", null, (_, _) => actions.History());
+        _pvp = new ToolStripMenuItem("", null, (_, _) => actions.Pvp());
+        _activity = new ToolStripMenuItem("", null, (_, _) => actions.Activity());
         _timers = new ToolStripMenuItem("", null, (_, _) => actions.BossTimers());
         _settings = new ToolStripMenuItem("", null, (_, _) => actions.Settings());
         _language = new ToolStripMenuItem("", null, (_, _) => actions.ToggleLanguage());
@@ -47,7 +51,7 @@ public sealed class TrayIcon : IDisposable
         menu.Items.AddRange([
             _update, _updateSeparator,
             _toggle, _clickThrough, _reset, new ToolStripSeparator(),
-            _history, _timers, _settings, _language, _demo, _replay, _checkUpdates, new ToolStripSeparator(),
+            _history, _pvp, _activity, _timers, _settings, _language, _demo, _replay, _checkUpdates, new ToolStripSeparator(),
             _exit,
         ]);
         ApplyTexts();
@@ -80,6 +84,8 @@ public sealed class TrayIcon : IDisposable
         _clickThrough.Text = t.HkClick;
         _reset.Text = t.HkReset;
         _history.Text = t.TrayHistory;
+        _pvp.Text = t.TrayPvp;
+        _activity.Text = t.TrayActivity;
         _timers.Text = t.TrayTimers;
         _settings.Text = t.TraySettings;
         _language.Text = t.SwitchLanguage;
@@ -147,6 +153,8 @@ public sealed record TrayActions(
     Action ToggleClickThrough,
     Action Reset,
     Action History,
+    Action Pvp,
+    Action Activity,
     Action BossTimers,
     Action Settings,
     Action Demo,

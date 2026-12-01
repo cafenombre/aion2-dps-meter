@@ -46,6 +46,11 @@ public partial class App : Application
     private HotkeyManager? _hotkeys;
     private DispatcherTimer? _timer;
     private HistoryWindow? _history;
+    private PvpWindow? _pvp;
+    private ControlAlertWindow? _controlAlert;
+    private CraftOverlayWindow? _craftOverlay;
+    private GatherOverlayWindow? _gatherOverlay;
+    private ActivityWindow? _activity;
     private SettingsWindow? _settingsWindow;
     private BossTimersWindow? _timersWindow;
     private readonly Dictionary<object, BreakdownWindow> _breakdowns = new();
@@ -130,6 +135,8 @@ public partial class App : Application
             ToggleClickThrough: ToggleClickThrough,
             Reset: RestartMeter,
             History: ShowHistory,
+            Pvp: ShowPvp,
+            Activity: ShowActivity,
             BossTimers: ShowBossTimers,
             Settings: ShowSettings,
             Demo: () => _meter.StartDemo(),
@@ -216,6 +223,18 @@ public partial class App : Application
         // The card's window is made the first time a cube shows up: with the hint off it never exists.
         if (cubes is not null) _cubeAlert ??= new CubeAlertWindow();
         _cubeAlert?.Update(cubes, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), _cubeSound.Current);
+        // The crowd control card: made the first time a control lands, never with the alert off.
+        var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var control = _meter.Settings.ControlAlert ? _meter.Tracker.ActiveControl(nowMs) : null;
+        if (control is not null) _controlAlert ??= new ControlAlertWindow();
+        _controlAlert?.Update(control, nowMs, control is null ? "" : _meter.Data.SkillName(control.SkillCode));
+        // The crafting card: from the first craft of a session until the session ends.
+        var crafting = _meter.Settings.CraftOverlay ? _meter.Tracker.Activity.CurrentCraft() : null;
+        if (crafting is not null) _craftOverlay ??= new CraftOverlayWindow(_meter.Settings);
+        _craftOverlay?.Update(crafting, _meter.Values, nowMs);
+        var gathering = _meter.Settings.GatherOverlay ? _meter.Tracker.Activity.CurrentGather() : null;
+        if (gathering is not null) _gatherOverlay ??= new GatherOverlayWindow(_meter.Settings);
+        _gatherOverlay?.Update(gathering, _meter.Values, nowMs);
         if (++_ticks % 5 == 0)
         {
             _tray?.Update(_overlay.IsVisible, _meter.Settings.ClickThrough, _meter.DemoRunning ? "demo" : _meter.CaptureStatus.Message);
@@ -380,6 +399,32 @@ public partial class App : Application
     {
         if (!_overlay.IsVisible) SetOverlayVisible(true);
         _overlay.ShowSaved(entry);
+    }
+
+    public void ShowActivity()
+    {
+        if (_activity is { IsLoaded: true })
+        {
+            _activity.Reload();
+            Activate(_activity);
+            return;
+        }
+        _activity = new ActivityWindow(_meter);
+        _activity.Closed += (_, _) => _activity = null;
+        _activity.Show();
+    }
+
+    public void ShowPvp()
+    {
+        if (_pvp is { IsLoaded: true })
+        {
+            _pvp.Reload();
+            Activate(_pvp);
+            return;
+        }
+        _pvp = new PvpWindow(_meter);
+        _pvp.Closed += (_, _) => _pvp = null;
+        _pvp.Show();
     }
 
     public void ShowHistory()

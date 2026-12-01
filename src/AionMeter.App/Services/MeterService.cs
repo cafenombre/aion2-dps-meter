@@ -26,9 +26,16 @@ public sealed class MeterService : IDisposable
         settings.ApplyTo(Options);
         Tracker = new CombatTracker(Data, Options);
         History = new HistoryStore(Path.Combine(AppSettings.AppDataDir, "fights"));
+        Pvp = new PvpStore(Path.Combine(AppSettings.AppDataDir, "pvp"));
+        Crafts = new SessionStore<CraftSession>(Path.Combine(AppSettings.AppDataDir, "crafts"), s => s.StartedAt);
+        Gathers = new SessionStore<GatherSession>(Path.Combine(AppSettings.AppDataDir, "gathers"), s => s.StartedAt);
+        Values = new MarketValues(settings.CompanionSiteUrl);
         Timers = new BossTimers(Path.Combine(AppSettings.AppDataDir, "boss-timers.json"), Data, DataDirectory, persistent: !settings.Transient);
         Updates = new Updater(settings);
         Tracker.EncounterFinished += OnEncounterFinished;
+        Tracker.PvpFinished += OnPvpFinished;
+        Tracker.Activity.CraftFinished += OnCraftFinished;
+        Tracker.Activity.GatherFinished += OnGatherFinished;
         // A recording's or the demo's bosses must not move the live respawn timers.
         Tracker.BossNoticed += n =>
         {
@@ -78,6 +85,10 @@ public sealed class MeterService : IDisposable
     public MeterOptions Options { get; }
     public CombatTracker Tracker { get; }
     public HistoryStore History { get; }
+    public PvpStore Pvp { get; }
+    public SessionStore<CraftSession> Crafts { get; }
+    public SessionStore<GatherSession> Gathers { get; }
+    public MarketValues Values { get; }
     public BossTimers Timers { get; }
     /// <summary>New versions on GitHub; checks only run once the app calls <see cref="Updater.Start"/>.</summary>
     public Updater Updates { get; }
@@ -290,6 +301,90 @@ public sealed class MeterService : IDisposable
                  $"counted {Format.Compact(s.TotalDamage)}{capture}");
     }
 
+    private bool KeepsSessions => !_replaying && !DemoRunning && !Settings.Transient && Settings.SaveHistory;
+
+    private void OnGatherFinished(GatherSession session)
+    {
+        if (!KeepsSessions) return;
+        try
+        {
+            Gathers.Save(session);
+            Log.Info($"Gathering session saved: {session.Gathers.Count} attempts, {session.Units} units, {session.Fails} fails");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Error("Saving gathering session failed", ex);
+        }
+    }
+
+    private void OnCraftFinished(CraftSession session)
+    {
+        if (!KeepsSessions) return;
+        try
+        {
+            Crafts.Save(session);
+            Log.Info($"Crafting session saved: {session.Crafts.Count} crafts, {session.Procs} procs, {session.Fails} fails, {session.Xp} XP; results " +
+                     string.Join(' ', session.Crafts.GroupBy(c => c.Result).Select(g => $"{g.Key}×{g.Count()}")));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Error("Saving crafting session failed", ex);
+        }
+        // XP readings for the site's profession calculator. On exit this must finish before the process ends.
+        var report = ReportXpAsync(session);
+        if (_exiting) report.Wait(TimeSpan.FromSeconds(10));
+    }
+
+    private static string LevelsPath => Path.Combine(AppSettings.AppDataDir, "craft-levels.json");
+
+    /// <summary>
+    /// One reading per recipe, level and XP amount, for normal crafts only (a proc gives more). The level comes from a
+    /// level-up seen in the session, or from the level the profession was last seen at.
+    /// </summary>
+    private async Task ReportXpAsync(CraftSession session)
+    {
+        try
+        {
+            await Values.EnsureAsync(session.Crafts.Select(c => c.RecipeId), []).ConfigureAwait(false);
+            var known = File.Exists(LevelsPath)
+                ? System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, int>>(File.ReadAllText(LevelsPath)) ?? new()
+                : new Dictionary<string, int>();
+            var sent = 0;
+            foreach (var profession in session.Crafts.Where(c => Values.Recipe(c.RecipeId) is not null).GroupBy(c => Values.Recipe(c.RecipeId)!.Category))
+            {
+                var crafts = profession.ToList();
+                var levels = CraftLevels.LevelsOf(crafts, known.GetValueOrDefault(profession.Key));
+                if (levels[^1] > 0) known[profession.Key] = levels[^1];
+                var readings = crafts.Select((c, i) => (c, Level: levels[i]))
+                    .Where(x => x.Level > 0 && x.c.Result == CraftRecord.Normal && x.c.Xp > 0 && x.Level >= Values.Recipe(x.c.RecipeId)!.Mastery)
+                    .Select(x => (x.c.RecipeId, x.Level, x.c.Xp)).Distinct().Take(20);
+                foreach (var (recipe, level, xp) in readings)
+                    if (await Values.PostXpAsync(recipe, level, xp).ConfigureAwait(false)) sent++;
+                if (levels[^1] == 0) Log.Info($"{profession.Key}: level unknown (no level-up seen yet), XP readings kept in the session file only");
+            }
+            File.WriteAllText(LevelsPath, System.Text.Json.JsonSerializer.Serialize(known));
+            Log.Info($"XP readings sent: {sent}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            Log.Error("Sending XP readings failed", ex);
+        }
+    }
+
+    private void OnPvpFinished(PvpSession session)
+    {
+        if (_replaying || DemoRunning || Settings.Transient || !Settings.SaveHistory) return;
+        try
+        {
+            Pvp.Save(session);
+            Log.Info($"PvP session saved: {session.Entries.Count} effects, {session.HardControlMs(true)} ms under hard control");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Error("Saving PvP session failed", ex);
+        }
+    }
+
     private void OnEncounterFinished(FightRecord record)
     {
         LogBossFight(record.Summary);
@@ -325,6 +420,7 @@ public sealed class MeterService : IDisposable
             SaveNames();
         }
         Updates.Dispose();
+        Values.Dispose();
     }
 
     /// <summary>Placeholder source that only reports why capture could not start.</summary>

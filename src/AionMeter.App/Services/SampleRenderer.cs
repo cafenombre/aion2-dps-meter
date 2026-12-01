@@ -70,6 +70,38 @@ public static class SampleRenderer
                 host = cube;
                 refresh = () => cube.Fill(1, 12_000, new CubeHearing(true, 6, -60, 2, 9)); // left, 4 bars, warmer
                 break;
+            case "activity":
+                var activity = new ActivityWindow(meter) { Width = o.Width ?? 1080, Height = o.Height ?? 620 };
+                meter.Values.EnsureAsync(
+                    meter.Crafts.List().SelectMany(c => c.Session.Crafts.Select(x => x.RecipeId)),
+                    meter.Gathers.List().SelectMany(g => g.Session.Gathers.Select(x => x.ItemCode))).Wait(TimeSpan.FromSeconds(15));
+                host = activity;
+                refresh = () => { activity.Reload(); if (o.Tab == "gather") activity.SelectGather(); else activity.SelectCraft(); };
+                break;
+            case "craft":
+                var crafts = meter.Crafts.List().FirstOrDefault()?.Session;
+                var craftCard = new CraftOverlayWindow { Width = o.Width ?? 320, Height = o.Height ?? 320 };
+                if (crafts is not null) meter.Values.EnsureAsync(crafts.Crafts.Select(x => x.RecipeId), []).Wait(TimeSpan.FromSeconds(15));
+                host = craftCard;
+                refresh = () => { if (crafts is not null) { craftCard.Fill(crafts, meter.Values.Totals(crafts.Crafts), crafts.DurationMs); craftCard.Worth(meter.Values.Recipe(crafts.Crafts[^1].RecipeId)); } };
+                break;
+            case "gather":
+                var gathers = meter.Gathers.List().LastOrDefault()?.Session;
+                var gatherCard = new GatherOverlayWindow { Width = o.Width ?? 320, Height = o.Height ?? 230 };
+                if (gathers is not null) meter.Values.EnsureAsync([], gathers.Gathers.Select(x => x.ItemCode)).Wait(TimeSpan.FromSeconds(15));
+                host = gatherCard;
+                refresh = () => { if (gathers is not null) gatherCard.Fill(gathers, meter.Values, gathers.DurationMs); };
+                break;
+            case "pvp":
+                var pvp = new PvpWindow(meter) { Width = o.Width ?? 980, Height = o.Height ?? 620 };
+                host = pvp;
+                refresh = pvp.Reload;
+                break;
+            case "control":
+                var card = new ControlAlertWindow { Width = o.Width ?? 360, Height = o.Height ?? 120 };
+                host = card;
+                refresh = () => card.Fill(new Core.Combat.ActiveControl(Core.Combat.ControlKind.Stun, 13070020, "Kaelis", 0, 3_000), 600, meter.Data.SkillName(13070020));
+                break;
             case "settings":
                 host = new SettingsWindow(meter) { Width = o.Width ?? 640, Height = o.Height ?? 900 };
                 refresh = () => { };

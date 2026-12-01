@@ -111,6 +111,26 @@ public sealed class AppSettings
     /// <summary>A version the user chose to skip ("0.2.0"): not announced again, a newer one is.</summary>
     public string? SkippedUpdate { get; set; }
 
+    /// <summary>
+    /// Address of a companion site that answers <c>/craft/valeurs</c> (market prices of recipes and items) and takes
+    /// <c>/craft/xp</c> readings. Empty: crafting and gathering are counted, without money.
+    /// </summary>
+    public string CompanionSiteUrl { get; set; } = "";
+
+    /// <summary>The card shown during a crafting session.</summary>
+    public bool CraftOverlay { get; set; } = true;
+    /// <summary>Where the crafting card was dragged to; null until then (right edge of the screen).</summary>
+    public double? CraftOverlayLeft { get; set; }
+    public double? CraftOverlayTop { get; set; }
+
+    /// <summary>The card shown during a gathering session, and where it was dragged to.</summary>
+    public bool GatherOverlay { get; set; } = true;
+    public double? GatherOverlayLeft { get; set; }
+    public double? GatherOverlayTop { get; set; }
+
+    /// <summary>The card shown while another player's hard control runs on the local character.</summary>
+    public bool ControlAlert { get; set; } = true;
+
     // Capture / storage
     public bool SaveHistory { get; set; } = true;
     public HistoryMode HistoryMode { get; set; } = HistoryMode.BossesAndLong;

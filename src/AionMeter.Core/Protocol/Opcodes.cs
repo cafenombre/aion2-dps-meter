@@ -28,6 +28,12 @@ public static class Opcodes
     public const ushort BattleToggle = 0x218D;   // KR only, unverified on Global
     public const ushort HpMp = 0x1B92;
     public const ushort PartyRoster = 0x0297;
+    public const ushort EffectApplied = 0x2A38;  // target, n × (kind u8, slot varint, effect u32, duration u64, end u64, caster, level u8, [skill u32], 0, x y z)
+    public const ushort EffectRemoved = 0x2C38;  // target, n × (0, slot varint, reason u8)
+    public const ushort CraftStart = 0x6F8D;     // 00 05 00, recipe u32, chosen materials
+    public const ushort CraftXp = 0x7C8D;        // profession u8, XP in level u64, XP gained u64
+    public const ushort CraftResult = 0x718D;    // result u8 (0 normal, 1 proc), 05 00 00
+    public const ushort GatherResult = 0x338D;   // result u8, 3A, node varint, item u32, quantity u32, bonus u32
     public const ushort FieldBossList = 0x0191;  // a map's field bosses: alive since / back at (in-game map list)
 
     public static string Name(ushort op) => op switch
@@ -47,6 +53,12 @@ public static class Opcodes
         BattleToggle => "BattleToggle",
         HpMp => "HpMp",
         PartyRoster => "PartyRoster",
+        EffectApplied => "EffectOn",
+        EffectRemoved => "EffectOff",
+        CraftStart => "CraftStart",
+        CraftXp => "CraftXp",
+        CraftResult => "CraftResult",
+        GatherResult => "Gathered",
         FieldBossList => "FieldBosses",
         _ => $"{op >> 8:x2} {op & 0xFF:x2}",
     };
