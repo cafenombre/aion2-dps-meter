@@ -293,6 +293,20 @@ public sealed class UiText
     public string ControlAlert { get; init; } = "Crowd control alert";
     public string ControlAlertHint { get; init; } =
         "A card under the middle of the screen while another player's stun, knockdown, root, silence or blind is on you, with the time left.";
+    public string ProcFeed { get; init; } = "Theostone and control feed";
+    public string ProcFeedHint { get; init; } =
+        "A line under the middle of the screen when one of your theostones goes off (on monsters and players alike), when another player's goes off on you, and while a control of yours runs on another player, with the time left.";
+    public string Placement { get; init; } = "UI placement";
+    public string PlacementStart { get; init; } = "Move the cards…";
+    public string PlacementHint { get; init; } =
+        "Shows every card with sample content so that each can be dragged where you want it: the meter, the crowd control alert, the theostone feed, the crafting and gathering cards. The places are kept.";
+    public string PlacementBar { get; init; } = "Drag each card where you want it.";
+    public string PlacementReset { get; init; } = "Reset positions";
+    public string PlacementDone { get; init; } = "Done";
+    public string TrayPlacement { get; init; } = "UI placement…";
+    public string ProcOnYou { get; init; } = "on you";
+    public string ProcOnYouFrom { get; init; } = "on you · {0}";
+    public string ProcYours { get; init; } = "yours";
     public IReadOnlyDictionary<Core.Combat.ControlKind, string> ControlNames { get; init; } = new Dictionary<Core.Combat.ControlKind, string>
     {
         [Core.Combat.ControlKind.Debuff] = "Debuff",
@@ -304,6 +318,7 @@ public sealed class UiText
         [Core.Combat.ControlKind.Slow] = "Slow",
         [Core.Combat.ControlKind.Pull] = "Pull",
         [Core.Combat.ControlKind.Knockback] = "Knockback",
+        [Core.Combat.ControlKind.Theostone] = "Theostone",
     };
 
     public string ControlName(Core.Combat.ControlKind kind) => ControlNames.TryGetValue(kind, out var n) ? n : kind.ToString();

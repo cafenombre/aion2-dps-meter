@@ -42,6 +42,12 @@ public sealed class CombatTracker
         lock (_gate) return Control.Active(nowMs, _entities);
     }
 
+    /// <summary>Theostone procs of the last seconds and the controls the local player has running on other players.</summary>
+    public IReadOnlyList<ProcNotice> ProcNotices(long nowMs)
+    {
+        lock (_gate) return Control.Notices(nowMs, _entities);
+    }
+
     /// <summary>Raised on the processing thread when a stretch of player-versus-player fighting ends.</summary>
     public event Action<PvpSession>? PvpFinished;
 

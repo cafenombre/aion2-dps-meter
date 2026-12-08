@@ -72,6 +72,11 @@ driver — see [Installation](#installation).
   broken (and by which skill). Saved per fight; the *PvP* button in the overlay's footer opens it.
 - **Crowd control alert** — a card in the middle of the screen while a hard control (stun, knockdown, root, silence,
   blind) runs on you, with its name and the time left (*Settings → Crowd control alert*).
+- **Theostone and control feed** — a line when one of your theostones goes off (on monsters and players), when another
+  player's goes off on you, and while a control of yours runs on another player, with the time left. Off until ticked
+  (*Settings → Theostone and control feed*).
+- **UI placement** — *Settings → UI placement* (or the tray menu) shows every card with sample content so that each can
+  be dragged where you want it, on any screen; the places are kept.
 - **Crafting sessions** — a card during a crafting session: crafted, procs, fails and XP. Sessions are saved; the
   *Crafts* button in the footer lists them, with a line per recipe.
 - **Gathering sessions** — the same for gathering: units, ×2 procs, rarity procs and fails, per resource.

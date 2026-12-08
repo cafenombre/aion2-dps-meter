@@ -16,6 +16,7 @@ public partial class GatherOverlayWindow : Window
 {
     private static readonly Brush Gold = Frozen(0xEC, 0xCB, 0x82), Red = Frozen(0xEF, 0x4D, 0x56), Dim = Frozen(0x6B, 0x75, 0x90);
     private readonly AppSettings? _settings;
+    private bool _dragging;
 
     public GatherOverlayWindow(AppSettings? settings = null)
     {
@@ -24,7 +25,11 @@ public partial class GatherOverlayWindow : Window
         MouseLeftButtonDown += (_, e) =>
         {
             if (e.ButtonState != System.Windows.Input.MouseButtonState.Pressed) return;
-            DragMove();
+            // Crossing to a screen with another scaling resizes the card, and a resize puts it back where the settings
+            // say: not while it is in the hand.
+            _dragging = true;
+            try { DragMove(); }
+            finally { _dragging = false; }
             if (_settings is null) return;
             _settings.GatherOverlayLeft = Left;
             _settings.GatherOverlayTop = Top;
@@ -78,9 +83,25 @@ public partial class GatherOverlayWindow : Window
 
     private void Recap_Click(object sender, RoutedEventArgs e) => AppHost.Current.ShowActivity();
 
-    /// <summary>Where it was dragged to, else the right edge of the primary screen, a little over half-way down.</summary>
-    private void Place()
+    /// <summary>UI placement: the card shows sample numbers so that it can be dragged outside a session.</summary>
+    public void SetPlacing(bool on, MarketValues values)
     {
+        if (on)
+        {
+            Fill(new GatherSession(DateTimeOffset.Now, 0,
+            [
+                new GatherRecord(0, 0, 3, 0, GatherRecord.Gathered), new GatherRecord(0, 0, 3, 3, GatherRecord.Gathered),
+                new GatherRecord(0, 0, 3, 0, GatherRecord.Upgraded), new GatherRecord(0, 0, 0, 0, GatherRecord.Failed),
+            ]), values, 95_000);
+            Show();
+        }
+        else Hide();
+    }
+
+    /// <summary>Where it was dragged to, else the right edge of the primary screen, a little over half-way down.</summary>
+    public void Place()
+    {
+        if (_dragging) return;
         if (_settings is { GatherOverlayLeft: { } left, GatherOverlayTop: { } top })
         {
             Left = Math.Clamp(left, SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - ActualWidth);

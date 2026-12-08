@@ -16,6 +16,7 @@ public sealed class TrayIcon : IDisposable
     private readonly ToolStripMenuItem _activity;
     private readonly ToolStripMenuItem _timers;
     private readonly ToolStripMenuItem _settings;
+    private readonly ToolStripMenuItem _placement;
     private readonly ToolStripMenuItem _language;
     private readonly ToolStripMenuItem _demo;
     private readonly ToolStripMenuItem _replay;
@@ -44,6 +45,7 @@ public sealed class TrayIcon : IDisposable
         _activity = new ToolStripMenuItem("", null, (_, _) => actions.Activity());
         _timers = new ToolStripMenuItem("", null, (_, _) => actions.BossTimers());
         _settings = new ToolStripMenuItem("", null, (_, _) => actions.Settings());
+        _placement = new ToolStripMenuItem("", null, (_, _) => actions.Placement());
         _language = new ToolStripMenuItem("", null, (_, _) => actions.ToggleLanguage());
         _demo = new ToolStripMenuItem("", null, (_, _) => actions.Demo());
         _replay = new ToolStripMenuItem("", null, (_, _) => actions.Replay());
@@ -51,7 +53,7 @@ public sealed class TrayIcon : IDisposable
         menu.Items.AddRange([
             _update, _updateSeparator,
             _toggle, _clickThrough, _reset, new ToolStripSeparator(),
-            _history, _pvp, _activity, _timers, _settings, _language, _demo, _replay, _checkUpdates, new ToolStripSeparator(),
+            _history, _pvp, _activity, _timers, _settings, _placement, _language, _demo, _replay, _checkUpdates, new ToolStripSeparator(),
             _exit,
         ]);
         ApplyTexts();
@@ -88,6 +90,7 @@ public sealed class TrayIcon : IDisposable
         _activity.Text = t.TrayActivity;
         _timers.Text = t.TrayTimers;
         _settings.Text = t.TraySettings;
+        _placement.Text = t.TrayPlacement;
         _language.Text = t.SwitchLanguage;
         _demo.Text = t.TrayDemo;
         _replay.Text = t.TrayReplay;
@@ -157,6 +160,7 @@ public sealed record TrayActions(
     Action Activity,
     Action BossTimers,
     Action Settings,
+    Action Placement,
     Action Demo,
     Action Replay,
     Action ToggleLanguage,

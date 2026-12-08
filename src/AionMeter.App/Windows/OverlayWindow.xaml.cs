@@ -57,7 +57,7 @@ public partial class OverlayWindow : Window
         ShowUpdateBanner();
 
         // Drag the card by any part of it (unless locked); a click without movement still opens a breakdown.
-        _drag = DragAnywhere.Attach(this, canDrag: () => !_settings.Locked, dropped: SavePlacement);
+        _drag = DragAnywhere.Attach(this, canDrag: () => !_settings.Locked || _placing, dropped: SavePlacement);
 
         // The card stays clean: its buttons only appear while the mouse is over it, in place of the title and the state
         // label (the timer stays).
@@ -294,10 +294,19 @@ public partial class OverlayWindow : Window
         ApplyClickThrough();
     }
 
+    private bool _placing;
+
+    /// <summary>UI placement: the meter can be dragged even when locked or click-through, until the mode ends.</summary>
+    public void SetPlacing(bool on)
+    {
+        _placing = on;
+        ApplyClickThrough();
+    }
+
     private void ApplyClickThrough()
     {
         if (_hwnd == 0) return;
-        if (_settings.ClickThrough && !_settings.SafeMode) NativeMethods.SetExStyle(_hwnd, NativeMethods.WS_EX_TRANSPARENT);
+        if (_settings.ClickThrough && !_settings.SafeMode && !_placing) NativeMethods.SetExStyle(_hwnd, NativeMethods.WS_EX_TRANSPARENT);
         else NativeMethods.SetExStyle(_hwnd, 0, NativeMethods.WS_EX_TRANSPARENT);
         Frame.BorderBrush = _settings.ClickThrough && !_settings.SafeMode ? (Brush)FindResource("Line") : (Brush)FindResource("CardFrame");
     }

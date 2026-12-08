@@ -74,13 +74,14 @@ public partial class PvpWindow : Window
 
     private static TotalItem TotalFor(ControlTotal t) => new(
         T.ControlName(t.Kind) + (t.Broken > 0 ? $"  ({string.Format(T.PvpBrokenCount, t.Broken)})" : ""),
-        $"×{t.Count}", Seconds(t.TotalMs), KindBrush(t.Kind));
+        $"×{t.Count}", t.Kind == ControlKind.Theostone ? "" : Seconds(t.TotalMs), KindBrush(t.Kind));
 
     private EntryItem EntryFor(ControlEntry e, long startMs)
     {
         var note = e.Broken
             ? e.BrokenBySkill != 0 ? string.Format(T.PvpBrokenBy, _meter.Data.SkillName(e.BrokenBySkill)) : T.PvpBroken
             : e.ActualMs < 0 ? T.PvpEndNotSeen : "";
+        if (e.Kind == ControlKind.Theostone) note = "";
         var planned = e.ActualMs >= 0 && Math.Abs(e.ActualMs - e.PlannedMs) > 300 ? $" / {Seconds(e.PlannedMs)}" : "";
         return new EntryItem(
             "+" + Format.ClockPrecise(e.StartMs - startMs),
@@ -90,7 +91,7 @@ public partial class PvpWindow : Window
             e.SkillCode != 0 ? _meter.Data.SkillName(e.SkillCode) : "—",
             T.PlayerLabel(e.Other, e.OtherClass),
             note,
-            Seconds(e.CountedMs) + planned,
+            e.Kind == ControlKind.Theostone ? "" : Seconds(e.CountedMs) + planned,
             e.Received && ControlCatalog.IsHard(e.Kind) ? HardRow : Brushes.Transparent);
     }
 
@@ -99,11 +100,12 @@ public partial class PvpWindow : Window
     private static readonly Brush Red = Frozen(0xFF, 0xEF, 0x4D, 0x56);
     private static readonly Brush Green = Frozen(0xFF, 0x3D, 0xD6, 0x8C);
     private static readonly Brush Amber = Frozen(0xFF, 0xF5, 0xB5, 0x44);
+    private static readonly Brush Gold = Frozen(0xFF, 0xF5, 0xC5, 0x42);
     private static readonly Brush Dim = Frozen(0xFF, 0xA3, 0xAC, 0xBF);
     private static readonly Brush HardRow = Frozen(0x1E, 0xEF, 0x4D, 0x56);
 
     private static Brush KindBrush(ControlKind kind) =>
-        ControlCatalog.IsHard(kind) ? Red : kind == ControlKind.Debuff ? Dim : Amber;
+        ControlCatalog.IsHard(kind) ? Red : kind == ControlKind.Debuff ? Dim : kind == ControlKind.Theostone ? Gold : Amber;
 
     private static Brush Frozen(byte a, byte r, byte g, byte b)
     {

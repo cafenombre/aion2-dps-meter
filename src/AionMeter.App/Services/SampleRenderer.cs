@@ -102,6 +102,16 @@ public static class SampleRenderer
                 host = card;
                 refresh = () => card.Fill(new Core.Combat.ActiveControl(Core.Combat.ControlKind.Stun, 13070020, "Kaelis", 0, 3_000), 600, meter.Data.SkillName(13070020));
                 break;
+            case "procs":
+                var feed = new ProcFeedWindow { Width = o.Width ?? 380, Height = o.Height ?? 260 };
+                host = feed;
+                refresh = () => feed.Fill(new[]
+                {
+                    new Core.Combat.ProcNotice(0, false, Core.Combat.ControlKind.Theostone, 30000211, "Kaelis", 4_000),
+                    new Core.Combat.ProcNotice(200, true, Core.Combat.ControlKind.Theostone, 30011091, "Kaelis", 4_200),
+                    new Core.Combat.ProcNotice(400, false, Core.Combat.ControlKind.Stun, 13070020, "Kaelis", 3_000),
+                }, 600, meter.Data.SkillName);
+                break;
             case "settings":
                 host = new SettingsWindow(meter) { Width = o.Width ?? 640, Height = o.Height ?? 900 };
                 refresh = () => { };

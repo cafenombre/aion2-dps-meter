@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Interop;
 using AionMeter.App.Services;
 using AionMeter.Core.Combat;
 
@@ -13,16 +12,31 @@ public partial class ControlAlertWindow : Window
 {
     private const double BarWidth = 300;
 
-    public ControlAlertWindow()
+    private readonly CardPlacement _card;
+
+    public ControlAlertWindow(AppSettings? settings = null)
     {
         InitializeComponent();
-        SourceInitialized += (_, _) =>
-        {
-            var hwnd = new WindowInteropHelper(this).Handle;
-            NativeMethods.SetExStyle(hwnd, NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_TRANSPARENT);
-        };
-        SizeChanged += (_, _) => Place();
+        // Under the middle of the primary screen: near the character, clear of the game's own toasts above.
+        _card = new CardPlacement(this, () => (settings?.ControlAlertX, settings?.ControlAlertTop),
+            settings is null ? null : (x, top) => { settings.ControlAlertX = x; settings.ControlAlertTop = top; settings.Save(); },
+            area => area.Top + area.Height * 0.62);
     }
+
+    /// <summary>UI placement: the card shows a sample and can be dragged; leaving the mode hides it again.</summary>
+    public void SetPlacing(bool on)
+    {
+        _card.SetPlacing(on);
+        if (on)
+        {
+            Fill(new ActiveControl(ControlKind.Stun, 0, UiText.Current.ControlAlert, 0, 3_000), 600, "");
+            Show();
+        }
+        else Hide();
+    }
+
+    /// <summary>Back where the settings say (after a reset of the places).</summary>
+    public void Place() => _card.Place();
 
     /// <summary>Shows the card for the control running now, or hides it.</summary>
     public void Update(ActiveControl? control, long nowMs, string skillName)
@@ -45,13 +59,5 @@ public partial class ControlAlertWindow : Window
         ClockText.Text = (left / 1000.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
         SourceText.Text = c.SkillCode != 0 ? $"{skillName} · {c.Other}" : c.Other;
         Bar.Width = BarWidth * Math.Clamp(left / (double)total, 0, 1);
-    }
-
-    /// <summary>Under the middle of the primary screen: near the character, clear of the game's own toasts above.</summary>
-    private void Place()
-    {
-        var area = SystemParameters.WorkArea;
-        Left = area.Left + (area.Width - ActualWidth) / 2;
-        Top = area.Top + area.Height * 0.62;
     }
 }

@@ -130,6 +130,26 @@ public sealed class AppSettings
 
     /// <summary>The card shown while another player's hard control runs on the local character.</summary>
     public bool ControlAlert { get; set; } = true;
+    /// <summary>Where the card was dragged to in UI placement mode (its centre and its top); null until then.</summary>
+    public double? ControlAlertX { get; set; }
+    public double? ControlAlertTop { get; set; }
+
+    /// <summary>The lines shown when a theostone goes off and while a control of ours runs on another player. Off
+    /// unless ticked.</summary>
+    public bool ProcFeed { get; set; }
+    public double? ProcFeedX { get; set; }
+    public double? ProcFeedTop { get; set; }
+
+    /// <summary>Where the hidden cube card was dragged to.</summary>
+    public double? CubeAlertX { get; set; }
+    public double? CubeAlertTop { get; set; }
+
+    /// <summary>Every card back to its default place (UI placement → Reset positions). The meter itself keeps its own.</summary>
+    public void ResetCardPlaces()
+    {
+        ControlAlertX = ControlAlertTop = ProcFeedX = ProcFeedTop = CubeAlertX = CubeAlertTop = null;
+        CraftOverlayLeft = CraftOverlayTop = GatherOverlayLeft = GatherOverlayTop = null;
+    }
 
     // Capture / storage
     public bool SaveHistory { get; set; } = true;

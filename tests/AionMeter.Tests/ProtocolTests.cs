@@ -385,4 +385,34 @@ public class ProtocolTests
     [InlineData(127800012, false)]  // a Templar's buff on an ally
     public void OnlyCrowdControlCountsAsControl(int effect, bool expected) =>
         Assert.Equal(expected, AionMeter.Core.Combat.ControlCatalog.IsControl(effect));
+
+    [Fact]
+    public void TheostoneProcsAreNoticedBothWaysAndOnce()
+    {
+        var data = GameData.Load(Path.Combine(AppContext.BaseDirectory, "data"), "en");
+        var entities = new AionMeter.Core.Game.EntityRegistry(data);
+        entities.SetSelf(10, "Me", 1, GameClass.Ranger);
+        entities.UpsertPlayer(20, "Foe", 1, GameClass.Templar);
+        var tracker = new AionMeter.Core.Combat.ControlTracker();
+        tracker.Process(new DamageEvent(1_000, 10, 99, 30000211, 80, HitFlags.None), entities);   // mine, on a monster
+        tracker.Process(new DamageEvent(1_100, 10, 99, 30000211, 80, HitFlags.None), entities);   // the same proc's second record
+        tracker.Process(new DamageEvent(2_000, 20, 10, 30011091, 50, HitFlags.None), entities);   // a player's, on me
+        tracker.Process(new DamageEvent(2_500, 20, 10, 13070020, 500, HitFlags.None), entities);  // an ordinary skill
+        tracker.Process(new DamageEvent(2_600, 20, 30, 30011091, 50, HitFlags.None), entities);   // none of my business
+
+        var notices = tracker.Notices(3_000, entities);
+        Assert.Equal(2, notices.Count);
+        Assert.False(notices[0].Received);
+        Assert.True(notices[1].Received);
+        Assert.Equal("Foe", notices[1].Other);
+        Assert.All(notices, n => Assert.Equal(AionMeter.Core.Combat.ControlKind.Theostone, n.Kind));
+        Assert.Empty(tracker.Notices(1_000 + 60_000, entities));
+
+        // Only the proc exchanged with a player belongs to a PvP session.
+        tracker.Close(entities);
+        var session = Assert.Single(tracker.TakeFinished());
+        var entry = Assert.Single(session.Entries);
+        Assert.True(entry.Received);
+        Assert.Equal(AionMeter.Core.Combat.ControlKind.Theostone, entry.Kind);
+    }
 }

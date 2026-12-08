@@ -48,6 +48,7 @@ public partial class App : Application
     private HistoryWindow? _history;
     private PvpWindow? _pvp;
     private ControlAlertWindow? _controlAlert;
+    private ProcFeedWindow? _procFeed;
     private CraftOverlayWindow? _craftOverlay;
     private GatherOverlayWindow? _gatherOverlay;
     private ActivityWindow? _activity;
@@ -139,6 +140,7 @@ public partial class App : Application
             Activity: ShowActivity,
             BossTimers: ShowBossTimers,
             Settings: ShowSettings,
+            Placement: StartPlacement,
             Demo: () => _meter.StartDemo(),
             Replay: PickReplay,
             ToggleLanguage: ToggleLanguage,
@@ -172,8 +174,10 @@ public partial class App : Application
         _timer.Tick += (_, _) => OnTick();
         _timer.Start();
 
-        // Developer switches: --demo, --replay <file.pcap> (instant), --open-last (breakdown of the newest fight).
+        // Developer switches: --demo, --replay <file.pcap> (instant), --open-last (breakdown of the newest fight),
+        // --placement (starts in UI placement mode).
         if (e.Args.Contains("--demo")) _meter.StartDemo();
+        if (e.Args.Contains("--placement")) Dispatcher.BeginInvoke(StartPlacement, DispatcherPriority.ApplicationIdle);
         if (ArgValue(e.Args, "--replay") is { } replay) _meter.Replay(replay);
         if (e.Args.Contains("--open-last"))
         {
@@ -216,18 +220,97 @@ public partial class App : Application
         _meter.Tick();
         UpdateAutoVisibility();
         if (_overlay.IsVisible) _overlay.Refresh();
+        UpdateCards();
+        SlowTick();
+    }
+
+    // ------------------------------------------------------------ UI placement
+
+    private PlacementWindow? _placement;
+    private bool _overlayShownToPlace;
+
+    /// <summary>The cards are up with sample content, to be dragged where the user wants them.</summary>
+    private bool Placing => _placement is not null;
+
+    /// <summary>
+    /// Settings → UI placement (and the tray): every card comes up with sample content and takes the mouse, the meter
+    /// too even when locked or click-through, until Done. A card keeps the place it is dropped at. The hidden cube card
+    /// is part of it only once its hint is on.
+    /// </summary>
+    public void StartPlacement()
+    {
+        if (_placement is not null)
+        {
+            Activate(_placement);
+            return;
+        }
+        var s = _meter.Settings;
+        _controlAlert ??= new ControlAlertWindow(s);
+        _procFeed ??= new ProcFeedWindow(s);
+        _craftOverlay ??= new CraftOverlayWindow(s);
+        _gatherOverlay ??= new GatherOverlayWindow(s);
+        if (s.CubeHintOn) _cubeAlert ??= new CubeAlertWindow(s);
+        _placement = new PlacementWindow(ResetPlacement);
+        _placement.Closed += (_, _) => StopPlacement();
+        SetCardsPlacing(true);
+        _overlayShownToPlace = !_overlay.IsVisible;
+        if (_overlayShownToPlace) _overlay.Show();
+        _placement.Show();
+    }
+
+    private void SetCardsPlacing(bool on)
+    {
+        _overlay.SetPlacing(on);
+        _controlAlert?.SetPlacing(on);
+        _procFeed?.SetPlacing(on, _meter.Data.SkillName);
+        _craftOverlay?.SetPlacing(on);
+        _gatherOverlay?.SetPlacing(on, _meter.Values);
+        if (on ? _meter.Settings.CubeHintOn : _cubeAlert is not null) _cubeAlert?.SetPlacing(on);
+    }
+
+    /// <summary>Done (or the bar closed): the cards go back to showing what happens, from the next tick on.</summary>
+    private void StopPlacement()
+    {
+        if (_placement is null) return;
+        _placement = null;
+        SetCardsPlacing(false);
+        if (_overlayShownToPlace) _overlay.Hide();
+        if (_settingsWindow is { IsLoaded: true, WindowState: WindowState.Minimized }) _settingsWindow.WindowState = WindowState.Normal;
+        _meter.Settings.Save();
+    }
+
+    /// <summary>Every card back to its default place; the meter keeps its own.</summary>
+    private void ResetPlacement()
+    {
+        _meter.Settings.ResetCardPlaces();
+        _meter.Settings.Save();
+        _controlAlert?.Place();
+        _procFeed?.Place();
+        _cubeAlert?.Place();
+        _craftOverlay?.Place();
+        _gatherOverlay?.Place();
+    }
+
+    /// <summary>The cards that live on their own, whether the overlay is up or not.</summary>
+    private void UpdateCards()
+    {
         // The hidden cube card lives on its own, whether the overlay is up or not.
         // Its chime is listened to only while a cube is in view: that is when it rings, and nothing else is heard.
         var cubes = _meter.Settings.CubeHintOn ? _meter.Tracker.HiddenCubes() : null;
         _cubeSound.Run(cubes is not null);
         // The card's window is made the first time a cube shows up: with the hint off it never exists.
-        if (cubes is not null) _cubeAlert ??= new CubeAlertWindow();
+        if (Placing) return; // the cards show samples and are being dragged: nothing live touches them
+        if (cubes is not null) _cubeAlert ??= new CubeAlertWindow(_meter.Settings);
         _cubeAlert?.Update(cubes, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), _cubeSound.Current);
         // The crowd control card: made the first time a control lands, never with the alert off.
         var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var control = _meter.Settings.ControlAlert ? _meter.Tracker.ActiveControl(nowMs) : null;
-        if (control is not null) _controlAlert ??= new ControlAlertWindow();
+        if (control is not null) _controlAlert ??= new ControlAlertWindow(_meter.Settings);
         _controlAlert?.Update(control, nowMs, control is null ? "" : _meter.Data.SkillName(control.SkillCode));
+        // Theostones going off and our controls on other players: same rule, its own switch.
+        var procs = _meter.Settings.ProcFeed ? _meter.Tracker.ProcNotices(nowMs) : null;
+        if (procs is { Count: > 0 }) _procFeed ??= new ProcFeedWindow(_meter.Settings);
+        _procFeed?.Update(procs, nowMs, _meter.Data.SkillName);
         // The crafting card: from the first craft of a session until the session ends.
         var crafting = _meter.Settings.CraftOverlay ? _meter.Tracker.Activity.CurrentCraft() : null;
         if (crafting is not null) _craftOverlay ??= new CraftOverlayWindow(_meter.Settings);
@@ -235,6 +318,10 @@ public partial class App : Application
         var gathering = _meter.Settings.GatherOverlay ? _meter.Tracker.Activity.CurrentGather() : null;
         if (gathering is not null) _gatherOverlay ??= new GatherOverlayWindow(_meter.Settings);
         _gatherOverlay?.Update(gathering, _meter.Values, nowMs);
+    }
+
+    private void SlowTick()
+    {
         if (++_ticks % 5 == 0)
         {
             _tray?.Update(_overlay.IsVisible, _meter.Settings.ClickThrough, _meter.DemoRunning ? "demo" : _meter.CaptureStatus.Message);

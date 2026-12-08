@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Interop;
 using AionMeter.App.Services;
 using AionMeter.Core;
 
@@ -11,16 +10,31 @@ namespace AionMeter.App.Windows;
 /// </summary>
 public partial class CubeAlertWindow : Window
 {
-    public CubeAlertWindow()
+    private readonly CardPlacement _card;
+
+    public CubeAlertWindow(AppSettings? settings = null)
     {
         InitializeComponent();
-        SourceInitialized += (_, _) =>
-        {
-            var hwnd = new WindowInteropHelper(this).Handle;
-            NativeMethods.SetExStyle(hwnd, NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_TRANSPARENT);
-        };
-        SizeChanged += (_, _) => Place();
+        // Upper middle of the primary screen, where the game's own toasts are.
+        _card = new CardPlacement(this, () => (settings?.CubeAlertX, settings?.CubeAlertTop),
+            settings is null ? null : (x, top) => { settings.CubeAlertX = x; settings.CubeAlertTop = top; settings.Save(); },
+            area => area.Top + area.Height * 0.27);
     }
+
+    /// <summary>UI placement: the card shows a sample and can be dragged; leaving the mode hides it again.</summary>
+    public void SetPlacing(bool on)
+    {
+        _card.SetPlacing(on);
+        if (on)
+        {
+            Fill(1, 12_000);
+            Show();
+        }
+        else Hide();
+    }
+
+    /// <summary>Back where the settings say (after a reset of the places).</summary>
+    public void Place() => _card.Place();
 
     /// <summary>Shows the card (with how long the cube has been in view and what its chime says) or hides it.</summary>
     public void Update((int Count, long SinceMs)? cubes, long nowMs, CubeHearing hearing)
@@ -97,13 +111,5 @@ public partial class CubeAlertWindow : Window
             _ => t.CubeSteady,
         };
         HintText.Text = $"{side} · {trend}";
-    }
-
-    /// <summary>Upper middle of the primary screen, where the game's own toasts are.</summary>
-    private void Place()
-    {
-        var area = SystemParameters.WorkArea;
-        Left = area.Left + (area.Width - ActualWidth) / 2;
-        Top = area.Top + area.Height * 0.27;
     }
 }

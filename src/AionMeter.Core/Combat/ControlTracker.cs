@@ -15,6 +15,8 @@ public enum ControlKind
     Slow,
     Pull,
     Knockback,
+    /// <summary>A theostone going off: not an effect with a duration, a proc worth seeing.</summary>
+    Theostone,
 }
 
 /// <summary>
@@ -48,6 +50,12 @@ public static class ControlCatalog
     /// </summary>
     public static bool IsControl(int effectCode) => KindOf(effectCode) != ControlKind.Debuff || effectCode / 100_000 == 1000;
 
+    /// <summary>
+    /// The skills of theostones (30 0xx xxx, "Theostone: Bargott's Ember" …): a hit, a heal or an effect carrying one
+    /// is the stone going off.
+    /// </summary>
+    public static bool IsTheostone(int skillCode) => skillCode is >= 30_000_000 and < 31_000_000;
+
     /// <summary>Effects that take the character out of the player's hands, as opposed to a debuff or a slow.</summary>
     public static bool IsHard(ControlKind kind) =>
         kind is ControlKind.Stun or ControlKind.Knockdown or ControlKind.Root or ControlKind.Silence or ControlKind.Blind;
@@ -78,6 +86,15 @@ public sealed record ControlEntry(
 
 /// <summary>A hard control running on the local player: what, from whom, until when (epoch ms).</summary>
 public sealed record ActiveControl(ControlKind Kind, int SkillCode, string Other, long StartMs, long EndMs);
+
+/// <summary>
+/// One line of the live feed: a theostone that just went off (either way, on a player or a monster), or a control the
+/// local player put on another player and that still runs.
+/// </summary>
+/// <param name="Received">True when it happened to the local player.</param>
+/// <param name="Other">The other side's name; empty when it has none.</param>
+/// <param name="EndMs">When the line goes away: the end of the control, or a few seconds after a proc.</param>
+public sealed record ProcNotice(long StartMs, bool Received, ControlKind Kind, int SkillCode, string Other, long EndMs);
 
 /// <summary>Totals of one kind of control, one direction.</summary>
 public sealed record ControlTotal(ControlKind Kind, int Count, long TotalMs, int Broken);
@@ -123,6 +140,12 @@ public sealed class ControlTracker
 {
     public const long IdleMs = 30_000;
 
+    /// <summary>How long a theostone's proc stays in the live feed.</summary>
+    public const long ProcShownMs = 4_000;
+
+    /// <summary>Records of one proc arrive together (a hit and its effect): within this they are one.</summary>
+    private const long SameProcMs = 700;
+
     private sealed class Open
     {
         public required long StartMs;
@@ -134,11 +157,15 @@ public sealed class ControlTracker
         public int ActualMs = -1;
         public bool Broken;
         public int BrokenBySkill;
+        public bool Stone;
     }
+
+    private sealed record Proc(long TimeMs, bool Received, uint OtherId, int SkillCode);
 
     private readonly List<Open> _entries = new();
     private readonly Dictionary<(uint Target, uint Slot), Open> _open = new();
     private readonly List<PvpSession> _finished = new();
+    private readonly List<Proc> _procs = new();
     private long _lastMs;
 
     /// <summary>For recordings that never announce the local player: its entity id, given by hand.</summary>
@@ -152,8 +179,15 @@ public sealed class ControlTracker
         var self = SelfOverride ?? entities.SelfId;
         switch (e)
         {
+            case DamageEvent d when self is { } me:
+                Stone(d.TimeMs, d.SourceId, d.TargetId, d.SkillCode, me, entities);
+                break;
+            case HealEvent h when self is { } me:
+                Stone(h.TimeMs, h.SourceId, h.TargetId, h.SkillCode, me, entities);
+                break;
             case EffectAppliedEvent a when self is { } me:
             {
+                Stone(a.TimeMs, a.SourceId, a.TargetId, a.SkillCode, me, entities);
                 var received = a.TargetId == me;
                 var other = received ? a.SourceId : a.TargetId;
                 if (other == me || (!received && a.SourceId != me)) break;
@@ -184,6 +218,57 @@ public sealed class ControlTracker
                 Close(entities); // entity ids do not survive a zone change
                 break;
         }
+    }
+
+    /// <summary>
+    /// A theostone's skill between the local player and anything: kept for the live feed, and written into the PvP
+    /// session when the other side is a player.
+    /// </summary>
+    private void Stone(long timeMs, uint source, uint target, int skill, uint me, EntityRegistry entities)
+    {
+        if (!ControlCatalog.IsTheostone(skill) || (source != me && target != me)) return;
+        var received = source != me;
+        var other = received ? source : target;
+        var stone = skill / 10; // the last digit is a variant
+        if (_procs.Any(p => p.Received == received && p.OtherId == other && p.SkillCode / 10 == stone && timeMs - p.TimeMs < SameProcMs)) return;
+        _procs.RemoveAll(p => timeMs - p.TimeMs > 60_000);
+        _procs.Add(new Proc(timeMs, received, other, skill));
+        if (other == me || !entities.IsPlayerLike(other)) return;
+        _entries.Add(new Open
+        {
+            StartMs = timeMs, Received = received, OtherId = other, SkillCode = skill, EffectCode = 0, PlannedMs = 0,
+            ActualMs = 0, Stone = true,
+        });
+        _lastMs = Math.Max(_lastMs, timeMs);
+    }
+
+    /// <summary>
+    /// The live feed at <paramref name="nowMs"/>: theostones that went off in the last seconds, and the named controls
+    /// the local player has running on other players, oldest first.
+    /// </summary>
+    public IReadOnlyList<ProcNotice> Notices(long nowMs, EntityRegistry entities)
+    {
+        var list = new List<ProcNotice>();
+        foreach (var p in _procs)
+        {
+            if (p.TimeMs + ProcShownMs <= nowMs || p.TimeMs > nowMs + 2_000) continue;
+            list.Add(new ProcNotice(p.TimeMs, p.Received, ControlKind.Theostone, p.SkillCode, NameOf(p.OtherId, entities), p.TimeMs + ProcShownMs));
+        }
+        foreach (var o in _open.Values)
+        {
+            if (o.Received || o.Stone || ControlCatalog.KindOf(o.EffectCode) == ControlKind.Debuff) continue;
+            if (o.StartMs + o.PlannedMs <= nowMs || o.StartMs > nowMs + 2_000) continue;
+            list.Add(new ProcNotice(o.StartMs, false, ControlCatalog.KindOf(o.EffectCode), o.SkillCode, NameOf(o.OtherId, entities), o.StartMs + o.PlannedMs));
+        }
+        list.Sort((a, b) => a.StartMs.CompareTo(b.StartMs));
+        return list;
+    }
+
+    private static string NameOf(uint id, EntityRegistry entities)
+    {
+        if (id == entities.SelfId) return "";
+        if (entities.TryGetPlayer(id, out var p) && p.Name.Length > 0) return p.Name;
+        return entities.IsKnownNpc(id) ? entities.NpcName(id) : entities.IsPlayerLike(id) ? $"#{id}" : "";
     }
 
     public void Tick(long nowMs, EntityRegistry entities) => CheckIdle(nowMs, entities);
@@ -246,7 +331,7 @@ public sealed class ControlTracker
     private static ControlEntry ToEntry(Open o, EntityRegistry entities)
     {
         var known = entities.TryGetPlayer(o.OtherId, out var p);
-        return new ControlEntry(o.StartMs, o.Received, ControlCatalog.KindOf(o.EffectCode),
+        return new ControlEntry(o.StartMs, o.Received, o.Stone ? ControlKind.Theostone : ControlCatalog.KindOf(o.EffectCode),
             known && p.Name.Length > 0 ? p.Name : $"#{o.OtherId}", known ? p.Class : GameClass.Unknown,
             o.SkillCode, o.EffectCode, o.PlannedMs, o.ActualMs, o.Broken, o.BrokenBySkill);
     }

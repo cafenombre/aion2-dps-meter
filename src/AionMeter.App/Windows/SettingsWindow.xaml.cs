@@ -50,6 +50,7 @@ public partial class SettingsWindow : Window
         TwoLineRows.IsChecked = s.TwoLineRows;
         CubeAlert.IsChecked = s.CubeAlert;
         ControlAlert.IsChecked = s.ControlAlert;
+        ProcFeed.IsChecked = s.ProcFeed;
         CraftOverlay.IsChecked = s.CraftOverlay;
         GatherOverlay.IsChecked = s.GatherOverlay;
         CompanionSite.Text = s.CompanionSiteUrl;
@@ -115,6 +116,7 @@ public partial class SettingsWindow : Window
         s.TwoLineRows = TwoLineRows.IsChecked == true;
         s.CubeAlert = CubeAlert.IsChecked == true;
         s.ControlAlert = ControlAlert.IsChecked == true;
+        s.ProcFeed = ProcFeed.IsChecked == true;
         s.CraftOverlay = CraftOverlay.IsChecked == true;
         s.GatherOverlay = GatherOverlay.IsChecked == true;
         s.CompanionSiteUrl = CompanionSite.Text.Trim();
@@ -159,6 +161,13 @@ public partial class SettingsWindow : Window
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => Close();
+
+    /// <summary>The cards come up over this window, ready to be dragged; it is minimised to leave them the screen.</summary>
+    private void Placement_Click(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState.Minimized;
+        AppHost.Current.StartPlacement();
+    }
 
     /// <summary>The overlay follows the slider at once, so the size can be judged on the real rows.</summary>
     private void RowSize_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)

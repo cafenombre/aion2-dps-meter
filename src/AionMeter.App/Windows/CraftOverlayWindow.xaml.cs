@@ -17,6 +17,7 @@ public partial class CraftOverlayWindow : Window
     private static readonly Brush Green = Frozen(0x3D, 0xD6, 0x8C), Red = Frozen(0xEF, 0x4D, 0x56), Dim = Frozen(0x6B, 0x75, 0x90);
 
     private readonly AppSettings? _settings;
+    private bool _dragging;
 
     public CraftOverlayWindow(AppSettings? settings = null)
     {
@@ -26,7 +27,11 @@ public partial class CraftOverlayWindow : Window
         MouseLeftButtonDown += (_, e) =>
         {
             if (e.ButtonState != System.Windows.Input.MouseButtonState.Pressed) return;
-            DragMove();
+            // Crossing to a screen with another scaling resizes the card, and a resize puts it back where the settings
+            // say: not while it is in the hand.
+            _dragging = true;
+            try { DragMove(); }
+            finally { _dragging = false; }
             if (_settings is null) return;
             _settings.CraftOverlayLeft = Left;
             _settings.CraftOverlayTop = Top;
@@ -108,9 +113,22 @@ public partial class CraftOverlayWindow : Window
     private static readonly Brush GreenFill = Frozen(0x3D, 0xD6, 0x8C, 0x1F), GreenLine = Frozen(0x3D, 0xD6, 0x8C, 0x70),
         RedFill = Frozen(0xEF, 0x4D, 0x56, 0x1F), RedLine = Frozen(0xEF, 0x4D, 0x56, 0x70);
 
-    /// <summary>Right edge of the primary screen, a third of the way down.</summary>
-    private void Place()
+    /// <summary>UI placement: the card shows sample numbers so that it can be dragged outside a session.</summary>
+    public void SetPlacing(bool on)
     {
+        if (on)
+        {
+            Fill(new CraftSession(DateTimeOffset.Now, 0, []), new CraftTotals(12, 3, 1, 4_800, 0, 0, 12), 95_000);
+            Worth(null);
+            Show();
+        }
+        else Hide();
+    }
+
+    /// <summary>Right edge of the primary screen, a third of the way down.</summary>
+    public void Place()
+    {
+        if (_dragging) return;
         var area = SystemParameters.WorkArea;
         if (_settings is { CraftOverlayLeft: { } left, CraftOverlayTop: { } top })
         {
